@@ -80,7 +80,9 @@ Para la codificación por origen solo se puede elegir una, en las de por momento
 :::
 
 
-
 ::: {callout-note}
 Cuando se utiliza la codificación in-vivo se recomienda usarla como código inicial, para posteriormente hacer una codificación descriptiva o interpretativa. 
 :::
+
+Un código es un código y una cita. Una cita puede tener varios códigos.
+
