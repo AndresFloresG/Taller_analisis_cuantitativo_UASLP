@@ -41,7 +41,7 @@ dict_delim <- read.delim(
 
 ### Hojas de cálculo de Excel
 
-Podemos cargar un archivo .csv utilizando la función `read_excel()` contenida en el paquete `readxl`
+Podemos cargar un archivo .xlsx utilizando la función `read_excel()` contenida en el paquete `readxl`
 
 ```{r}
 data <- readxl::read_excel("data/_Bases/datos_survey.xlsx")
@@ -63,33 +63,42 @@ library(googlesheets4)
 
 ```{r, eval=FALSE}
 # Iniciar sesión en el correo gmail
-#gs4_auth("tucorreo@gmail.com")
+gs4_auth("tucorreo@gmail.com")
 ```
-
-```{r, include=FALSE}
-readRenviron(".env")
-correogmail <- Sys.getenv("correogmail")
-gs4_auth(correogmail)
-rm(correogmail)
-```
-
-
 
 ```{r}
 # Link de la hoja de googlesheets
 link_datos <- "https://docs.google.com/spreadsheets/d/1imkfNkdH_QkOtJ_pz6TwGeL0ybiwi9IkwZlVF6Gb-gs/edit?usp=sharing"
+```
 
-# Cargar hoja
+El renderizado intenta leer la hoja sin abrir una sesión interactiva de Google. Si la hoja no está disponible, el Excel local permite continuar con la limpieza. Las pruebas que usan la serie de Google Sheets requieren una importación previa de esa serie.
 
-dbet <- read_sheet(
-  ss = link_datos, # Colocamos el link 
-  sheet = "Datos etiquetados"  # Nombre de la hoja que contiene los datos
+```{r, include=FALSE}
+local({
+  if (file.exists(".env")) readRenviron(".env")
+  correo <- Sys.getenv("correogmail")
+  if (!gs4_has_token()) {
+    gs4_deauth()
+    if (!interactive() && nzchar(correo)) {
+      tryCatch(gs4_auth(email = correo, cache = TRUE), error = function(e) gs4_deauth())
+    }
+  }
+})
+```
+
+```{r}
+datos_sheets <- tryCatch(
+  list(
+    dbet = read_sheet(ss = link_datos, sheet = "Datos etiquetados"),
+    db = read_sheet(ss = link_datos, sheet = "Datos")
+  ),
+  error = function(e) {
+    message("No se pudo importar Google Sheets: ", conditionMessage(e))
+    NULL
+  }
 )
-
-db <- read_sheet(
-  ss = link_datos,
-  sheet = "Datos"  # Hoja con datos no etiquetados
-)
+dbet <- datos_sheets$dbet
+db <- datos_sheets$db
 ```
 
 
@@ -100,10 +109,14 @@ Previamente cargados los datos, podemos almacenarlos en un formato "amigable" pa
 Los formatos más frecuentes para uso de R son .RData y .rds; .rds almacena objetos individuales.
 
 ```{r}
-saveRDS(
-  db, # Base de datos cargada desde googlesheets 
-  file = file.path("data", "_raw_RData", "base.rds") # Nota: el archivo se escribe con su extensión .rds
-) 
+dir.create(file.path("data", "_raw_RData"), recursive = TRUE, showWarnings = FALSE)
+
+if (!is.null(db)) {
+  saveRDS(
+    db, # Base de datos cargada desde Google Sheets
+    file = file.path("data", "_raw_RData", "base.rds")
+  )
+}
 ```
 
 Mientras tanto, RData lo podemos usar para guardar múltiples objetos en forma de lista.

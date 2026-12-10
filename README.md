@@ -1,157 +1,52 @@
-# Material complementario para taller de análisis cuantitativo de datos
+# Material complementario del Taller de análisis de datos con R aplicado a la investigación
 
-El material contenido en el repositorio está organizado de forma que sea posible para los asistentes replicar los procedimientos realizados utilizando las herramientas presentadas en el taller. 
+Este repositorio reúne el material del taller de la Universidad Autónoma de San Luis Potosí (UASLP). Los ejemplos cubren la importación y depuración de bases, el análisis de cuestionarios, las pruebas estadísticas y la confiabilidad de instrumentos.
 
-Se requieren los programas:
+Consulta el [temario vigente](Contenido/Contenidos.qmd).
 
-* Git
-* Rstudio, Positron o VScode
-* Quarto Cli (ya incluido con RStudio o Positron)
+## Consultar el material y ejecutar los ejemplos
 
-## Cómo usar el repositorio
+Los archivos `.qmd` se pueden consultar en el [repositorio de GitHub](https://github.com/AndresFloresG/Taller_analisis_cuantitativo_UASLP). Si ya tienes una copia del sitio HTML o del manual Word, puedes abrirla en un navegador o en Word, respectivamente.
 
-1. Clonar el repositorio utilizando cualquiera de las herramientas de elección o desde la terminal usando la línea de código mostrada en la página de [Github](https://github.com/AndresFloresG/Taller_analisis_cuantitativo)
+Para ejecutar el código, descarga o clona el repositorio completo y abre `Taller_analisis_cuantitativo_UASLP.Rproj` en RStudio. En Posit Cloud, importa el repositorio como proyecto. Ejecuta los ejemplos desde la raíz del proyecto, donde se encuentran la carpeta `data` y el archivo `.Rproj`.
 
-2. Verificar los archivos importantes: 
+Requisitos para ejecutar el código:
 
-  - `_quarto.yml` es el control del proyecto, básicamente el control del índice (archivos que se generan)
-  - `index.qmd` es el archivo que controla cómo se genera la portada y el índice en el documento. Inserta automáticamente el contenido de archivos fuente, uno para presentar el producto en formato de sitio web y otro para presentar el producto en formato de libro word.
-  - Archivos `.qmd` individuales: Contienen el código y la descripción de lo que se realizó. Básicamente el flujo de trabajo.
+- R 4.2 o posterior y RStudio, o un proyecto de R en Posit Cloud.
+- Conexión a CRAN y GitHub para la instalación inicial de paquetes.
+- Git si eliges clonar el repositorio.
 
-3. Renderizar el proyecto. En Rstudio es posible hacerlo con `Ctrl + Shift + B` o en Vscode con `Ctrl + Shift + P`.
+En una sesión nueva de R, ejecuta:
 
-4. Abrir el archivo generado en la carpeta _Material
+```r
+source("data/Scripts/00_setup.R")
+source("data/Scripts/05_scr_setup.R")
+```
 
-# Temario propuesto
+El primer script prepara `pacman`, `pak` y `QuartoHelpers`. El segundo instala los paquetes faltantes de los ejemplos y del renderizado. La función de limpieza `replace_values()` requiere `dplyr` 1.2.0 o posterior.
 
-## Panorama general: cómo se analiza una base de datos en investigación educativa
+El capítulo **Bases de datos** importa el CSV y el Excel incluidos. Si cuentas con acceso a la hoja de Google Sheets, puedes autenticarte en R con `googlesheets4::gs4_auth()` y ejecutar la importación indicada en el capítulo. Los archivos que generan los capítulos se guardan en `data/_raw_RData/`:
 
-Objetivo: Comprender la lógica completa del proceso antes de entrar a técnicas analíticas.
+- `Objetos.RData` contiene el Excel original, el diccionario CSV y, si se pudo importar, la hoja «Datos etiquetados». El capítulo de limpieza usa el Excel.
+- `base_corregida.rds` se genera al ejecutar la limpieza del Excel.
+- `base.rds` se genera con la hoja «Datos». Las pruebas básicas de la encuesta y los ejemplos de confiabilidad usan esa serie. Los ejemplos de pruebas pareadas usan el conjunto `sleep` de R.
 
-Puntos a tratar:
+## Generar el sitio y el manual
 
-* Qué significa analizar una base de datos.
-* Diferencia entre pregunta de investigación, objetivo, hipótesis, variable y análisis.
-* El flujo completo:
-  **diseño metodológico - SAP/plan de análisis - recolección - depuración/verificación - modelado/estructuración - análisis descriptivo e inferencial - reporte e interpretación**.
-* Errores comunes: analizar sin pregunta clara, elegir pruebas por costumbre, elegir las pruebas o modificar el análisis planeado basado en los resultados obtenidos, confundir correlación con causalidad, reportar valores de p sin interpretar magnitud de efecto.
+Para mantener el material y generar las salidas necesitas Quarto CLI, disponible también en versiones de RStudio que lo incluyen. Comprueba su disponibilidad con `quarto --version`. Después de preparar los paquetes, ejecuta estos comandos desde una terminal en la raíz del proyecto:
 
-## Selección del análisis: construir un SAP (Statistical Analysis Plan) básico
+```sh
+quarto render --profile sitio
+quarto render --profile libro
+```
 
-Objetivo: Aprender a decidir el análisis antes de abrir el software.
+| Perfil | Salida |
+| --- | --- |
+| `sitio` (predeterminado) | `_Material_sitio/index.html` |
+| `libro` | `_Material_libro/Manual.docx`, con los estilos de `estilos/reference.docx` |
 
-Puntos a tratar:
+Renderizar el proyecto completo ejecuta los capítulos en orden y regenera sus archivos intermedios. Para renderizar un capítulo por separado, genera primero los archivos que necesita.
 
-* Qué es un **SAP (Statistical Analysis Plan / Plan de análisis estadístico)**.
-* Qué debe contener un SAP mínimo:
-  * objetivo o hipótesis
-  * variables principales
-  * tipo de variables
-  * análisis descriptivo
-  * prueba o modelo principal
-  * criterios de decisión
-  * manejo de datos faltantes
+Quarto intenta acceder a Google Sheets sin abrir un navegador para iniciar sesión. Para una hoja privada, inicia sesión primero con `gs4_auth(email = "...", cache = TRUE)` en una sesión interactiva y configura la variable `correogmail` con esa misma cuenta, en el entorno o en un archivo local `.env`. La cuenta necesita acceso a las dos pestañas. Mantén ese archivo y cualquier credencial fuera de Git.
 
-* Regla práctica para elegir análisis según:
-  * tipo de pregunta
-  * número de grupos
-  * escala de medición
-  * normalidad/supuestos
-
-* Matriz simple de decisión:
-  * describir una variable
-  * comparar dos grupos
-  * comparar tres o más grupos
-  * asociar o correlacionar dos variables
-  * predecir un resultado
-
-## Recolección y estructura de la base de datos
-
-Objetivo: Saber cómo debe diseñarse una base analizable.
-
-Puntos a tratar:
-
-* Principios de una buena base:
-  * una fila = un caso
-  * una columna = una variable
-  * un código = un significado
-    * codificación ≠ nombre de columna 
-* Diseño del libro de códigos.
-* Codificación correcta de variables:
-  * nominales
-  * ordinales
-  * numéricas
-  * fechas
-  * texto
-* Ejemplos de errores de captura que dañan el análisis.
-* Importancia de la trazabilidad y documentación.
-* Uso del control de versiones (mención breve)
-* Inicialización de proyecto de análisis
-
-## Verificación y depuración de la base de datos
-
-Objetivo: Aprender a revisar calidad antes de analizar.
-
-Puntos a tratar:
-
-* Revisión de consistencia:
-  * duplicados
-  * valores imposibles
-  * categorías mal escritas
-  * rangos fuera de escala
-  * incoherencias entre variables
-* Datos faltantes:
-  * identificarlos
-  * clasificarlos
-  * decidir qué hacer
-* Detección de valores atípicos.
-* Checklist mínimo de limpieza antes del análisis.
-
-## Modelaje o estructuración analítica de la base
-
-Objetivo: pasar de la base cruda a base lista para análisis.
-
-Puntos a tratar:
-
-* Recodificación de variables.
-* Construcción de variables derivadas o índices.
-* Agrupación de categorías.
-* Transformación de variables cuando sea necesario.
-* Selección de variables para el análisis.
-* Diferencia entre base original, base depurada y base analítica.
-
-## Desarrollo del análisis estadístico
-
-Objetivo: que identifiquen la secuencia lógica del análisis.
-
-Puntos a tratar:
-
-* Empezar siempre por análisis descriptivo.
-* Tipos de análisis que deberían reconocer:
-  * frecuencias y porcentajes
-  * medidas de tendencia central y dispersión
-  * tablas cruzadas
-  * comparación de medias/medianas
-  * asociación/correlación
-  * regresión básica
-* Supuestos mínimos que deben revisarse.
-* Cómo leer salidas estadísticas sin ser estadísticos.
-* Diferencia entre significación estadística y relevancia sustantiva.
-
-## Interpretación y reporte de resultados
-
-Objetivo: que aprendan a traducir números en hallazgos académicos.
-
-Puntos a tratar:
-
-* Cómo redactar resultados.
-* Qué reportar:
-  * tamaño de muestra
-  * descriptivos
-  * estadístico de prueba o coeficiente
-  * valor p
-  * tamaño del efecto o magnitud
-  * interpretación sustantiva
-* Cómo integrar tablas y gráficos.
-* Cómo responder la pregunta de investigación con evidencia.
-* Errores frecuentes en tesis y artículos.
+Si falla la importación remota, el Excel local sigue disponible para el capítulo de limpieza. El renderizado completo requiere acceso a Google Sheets o una copia de `base.rds` generada previamente desde la hoja «Datos».

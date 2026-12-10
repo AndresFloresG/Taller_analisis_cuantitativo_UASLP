@@ -295,7 +295,7 @@ Una vez revisada la consistencia interna, se puede construir una puntuacion prom
 ```{r}
 db_instr <- db_instr |>
   mutate(
-    EMO_score = rowMeans(select(., EMO1:EMO5), na.rm = TRUE)
+    EMO_score = rowMeans(pick(EMO1:EMO5), na.rm = TRUE)
   )
 ```
 

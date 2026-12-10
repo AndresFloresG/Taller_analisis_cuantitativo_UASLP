@@ -3,27 +3,18 @@ dirpath <- file.path(
   "_Bases" # Nombre de la subcarpeta
 )
 
-basedatos <- file.path(
-  dirpath,
-  "datos.xlsx"
-)
-
-if (!dir.exists(dirpath)) {
-  dir.create(dirpath)
+basedatos <- file.path(dirpath, "datos.xlsx")
+if (!file.exists(basedatos)) {
+  basedatos <- file.path(dirpath, "datos_survey.xlsx")
 }
 
-if (file.exists(basedatos)) {
-  rutabase <- basedatos
-  db <- read_excel(basedatos)
-} else {
-  if (interactive()) {
-    utils::winDialog(message = "Seleccione su base de datos", "okcancel")
-    rutabase <- file.choose()
-    db <- read_excel(rutabase)
-    writexl::write_xlsx(db, path = basedatos)
-  } else {
-    stop("Ejecutar el script 01 en modo interactivo")
+if (!file.exists(basedatos)) {
+  if (!interactive()) {
+    stop("No se encontró datos.xlsx ni datos_survey.xlsx en data/_Bases.", call. = FALSE)
   }
+  message("Seleccione su base de datos")
+  basedatos <- file.choose()
 }
 
-rm(rutabase, dirpath, basedatos)
+db <- readxl::read_excel(basedatos)
+rm(dirpath, basedatos)

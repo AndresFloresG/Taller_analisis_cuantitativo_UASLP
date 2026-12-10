@@ -150,7 +150,8 @@ db %>%
   pivot_longer(
     cols = all_of(vars_numtext),
     names_to = "Variable",
-    values_to = "Valor"
+    values_to = "Valor",
+    values_transform = as.character
   ) %>%
   mutate(
     Valor_num = suppressWarnings(as.numeric(Valor))

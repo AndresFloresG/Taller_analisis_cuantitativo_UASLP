@@ -6,11 +6,11 @@ book:
   chapters: 
     - index.qmd
     - Contenido/Contenidos.qmd
-    - Contenido/Analisis/01_diagnostico_base_de_datos.qmd
-    - Contenido/Analisis/02_limpieza_de_base.qmd
-    - Contenido/Analisis/03_etiquetado.qmd
-    - Contenido/Analisis/05_estadistica_inferencial.qmd
-    - Contenido/Analisis/06_puntajes_dimensionales.qmd
+    - Contenido/Analisis cuantitativo/01_bases_de_rstudio.qmd
+    - Contenido/Analisis cuantitativo/02_bases_de_datos.qmd
+    - Contenido/Analisis cuantitativo/03_limpieza_de_base.qmd
+    - Contenido/Analisis cuantitativo/04_pruebas_basicas.qmd
+    - Contenido/Analisis cuantitativo/05_confiabilidad.qmd
 
 format:
   docx: 
@@ -22,4 +22,3 @@ format:
 execute: 
   echo: true
   warning: false
-  freeze: true
