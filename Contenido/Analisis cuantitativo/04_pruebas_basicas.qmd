@@ -1,178 +1,174 @@
 # Pruebas básicas
 
-## Normalidad
+## De describir una muestra a estimar una diferencia
 
-Cargamos base
+¿En cuántos puntos difiere la puntuación media de un cuestionario de pertenencia escolar entre participantes de escuelas públicas y privadas? La estadística descriptiva resume a quienes participaron, la **muestra**. Para extender esa comparación a la **población** de interés necesitamos saber cómo se seleccionaron los participantes y con qué incertidumbre estimamos la diferencia.
+
+Las medias poblacionales y su diferencia son **parámetros**. Las medias de la muestra permiten estimarlos. Para esta pregunta, la hipótesis nula propone una diferencia de cero puntos y la alternativa bilateral contempla diferencias en cualquiera de los dos sentidos.
+
+El **valor p** es la probabilidad, bajo la hipótesis nula y los supuestos de la prueba, de obtener un estadístico tan extremo como el observado o más. No expresa la probabilidad de que sea verdadera la hipótesis nula ni el tamaño de la diferencia. Para la magnitud usaremos puntos del cuestionario. El **intervalo de confianza del 95 %** muestra qué diferencias son compatibles con los datos y el procedimiento. En muestreos repetidos bajo sus supuestos, aproximadamente el 95 % de los intervalos así construidos cubriría la diferencia poblacional.
+
+## Elegir el análisis
+
+Primero define qué deseas estimar. Después identifica el tipo de resultado, la variable de agrupación, cuántos grupos hay y si una misma persona contribuye varias mediciones. La distribución y los supuestos de cada procedimiento ayudan a valorar su adecuación.
+
+| Objetivo | Situación | Procedimientos frecuentes |
+|---|---|---|
+| Comparar | Dos grupos independientes, resultado cuantitativo | T de Welch, T de Student, Mann–Whitney (rangos) |
+| Comparar | Dos mediciones de los mismos participantes | T pareada, Wilcoxon pareada |
+| Comparar | Tres o más grupos independientes | ANOVA, ANOVA de Welch, Kruskal–Wallis |
+| Examinar asociación | Dos variables categóricas en registros independientes | Chi cuadrada, prueba exacta de Fisher |
+| Examinar correlación | Pares de variables cuantitativas u ordinales apropiadas | Pearson, Spearman, Kendall |
+
+La tabla orienta la elección. Comparar medias y comparar rangos responde a preguntas distintas, incluso cuando se usan las mismas observaciones.
+
+## Preparar los datos
+
+Recuperamos la serie de Google Sheets para los ejemplos de consulta. Las funciones auxiliares de BiVariAn se cargan desde el proyecto.
+
 ```{r}
-#db <- readRDS(file.path("data", "_raw_RData", "base_corregida.rds"))
 db <- readRDS(file.path("data", "_raw_RData", "base.rds"))
+source(file.path("data", "Scripts", "minibivar.R"))
 ```
 
-Utilidades
+**Datos ficticios para la demostración.** El diccionario describe los ítems y llama a `Score` «Porcentaje de éxito para cierta prueba». Esa información es insuficiente para identificar una puntuación de pertenencia escolar. Usaremos un cuestionario hipotético con puntuaciones ya asignadas en una escala de 0 a 100 puntos. Una puntuación mayor representa mayor pertenencia en este ejemplo.
 
 ```{r}
-source(file.path("data", "Scripts", "minibivar.R"))
-# El paquete completo de BiVariAn se puede instalar utilizando install.packages("BiVariAn"). 
-# No se recomienda su uso en Rstudio cloud.
+db_demo <- data.frame(
+  School = factor(rep(c("Pública", "Privada"), each = 10),
+                  levels = c("Pública", "Privada")),
+  puntuacion = c(52, 58, 61, 63, 66, 68, 70, 73, 76, 83,
+                 49, 52, 55, 57, 59, 61, 62, 65, 68, 72)
+)
 ```
 
-### Shapiro wilk
+Cada fila representa a una persona distinta con una sola medición. Para ilustrar una comparación independiente, suponemos participantes de escuelas distintas, sin emparejamiento. En una investigación real, compartir escuela o aula puede producir dependencia y exigir otro análisis. La independencia se revisa a partir del diseño.
 
+```{r}
+library(table1)
+tabla_demo <- table1(~ puntuacion | School, data = db_demo)
+```
+
+```{r, echo=FALSE}
+if (knitr::is_html_output()) tabla_demo else table1::t1flex(tabla_demo)
+```
+
+## Evaluar los supuestos dentro de cada grupo
+
+Shapiro–Wilk evalúa la hipótesis de que las observaciones proceden de una distribución normal. Un valor p pequeño señala incompatibilidad con esa hipótesis. Un valor superior a 0.05 no demuestra normalidad. Con muestras pequeñas pueden pasar inadvertidas desviaciones importantes y, con muestras grandes, detectarse desviaciones menores.
+
+```{r}
+grupos <- split(db_demo$puntuacion, db_demo$School)
+shapiro.test(grupos[["Pública"]])
+shapiro.test(grupos[["Privada"]])
+```
+
+El gráfico Q-Q compara los cuantiles observados con los esperados bajo normalidad. Una alineación aproximadamente recta resulta compatible con esa forma. Conviene observar si hay curvatura sistemática, colas apartadas de la línea o algún punto aislado que pueda influir mucho en la media.
+
+```{r, fig.width=8, fig.height=4}
+op <- par(mfrow = c(1, 2))
+for (escuela in names(grupos)) {
+  qqnorm(grupos[[escuela]], main = escuela, xlab = "Cuantiles normales",
+         ylab = "Puntuación (puntos)")
+  qqline(grupos[[escuela]])
+}
+par(op)
+```
+
+En estos datos los puntos siguen aproximadamente las líneas, sin una separación marcada en las colas. Interpreta ambos gráficos junto con las pruebas y los diez registros por grupo. Una prueba aplicada a todos los participantes mezclados respondería a otra pregunta.
+
+## Comparar las medias con Welch
+
+El resultado cuantitativo va a la izquierda de `~` y la variable que define los dos grupos va a la derecha. Elegimos Welch porque interesa la diferencia de medias entre grupos independientes y este procedimiento permite varianzas distintas. No hace falta una prueba preliminar de igualdad de varianzas.
+
+```{r}
+levels(db_demo$School)
+resultado <- t.test(puntuacion ~ School, data = db_demo)
+resultado
+```
+
+Las últimas líneas muestran las medias. R calcula la diferencia en el orden de los niveles: **Pública menos Privada**. Un valor positivo indica una media mayor en el grupo público. El estadístico `t` expresa la diferencia estimada en unidades de su error estándar. Los grados de libertad (`df`) determinan la distribución de referencia y pueden ser fraccionarios en Welch. Lee el intervalo en puntos y el valor p en relación con la hipótesis de diferencia cero.
+
+## Cómo presentar el resultado
+
+```{r, include=FALSE}
+medias <- sapply(grupos, mean)
+desviaciones <- sapply(grupos, sd)
+diferencia <- unname(medias[1] - medias[2])
+```
+
+**Ejemplo de redacción con datos ficticios.** La puntuación media de pertenencia fue de `r round(medias[1], 1)` puntos en el grupo de escuelas públicas (n = `r length(grupos[[1]])`, DE = `r round(desviaciones[1], 1)`) y de `r round(medias[2], 1)` en el de privadas (n = `r length(grupos[[2]])`, DE = `r round(desviaciones[2], 1)`). La diferencia estimada fue de `r round(diferencia, 1)` puntos (IC del 95 % de `r round(resultado$conf.int[1], 1)` a `r round(resultado$conf.int[2], 1)`, p bilateral = `r round(resultado$p.value, 3)`).
+
+La estimación favorece al grupo público en este ejemplo, aunque el intervalo incluye cero y diferencias en ambos sentidos. Un resultado no significativo no demuestra equivalencia ni ausencia de efecto. Incluso si el intervalo excluyera cero, la comparación por sí sola tampoco permitiría atribuir la diferencia al tipo de escuela.
+
+## Demostración del instructor (10 minutos)
+
+| Tiempo | Pregunta que guía la demostración |
+|---|---|
+| 0–2 min | ¿Quién aporta cada puntuación y qué diferencia queremos estimar? Identifica el resultado, los grupos y el orden de la resta. |
+| 2–4 min | En la tabla, ¿cuántas personas hay por grupo? Lee las medias y las desviaciones estándar en puntos. |
+| 4–6 min | Contrasta los dos gráficos Q-Q con Shapiro–Wilk. ¿Qué podríamos pasar por alto con diez personas por grupo? |
+| 6–8 min | Ejecuta Welch. Localiza las medias, el IC del 95 % y el valor p. |
+| 8–10 min | Expresa la diferencia en puntos. ¿Qué diferencias permite el intervalo y qué conclusión quedaría fuera del alcance del diseño? |
+
+## Material complementario
+
+### Distribución de variables cuantitativas
+
+En la serie de Sheets, `Age` representa edad en años y `Height` estatura en metros. Para revisar una variable individual podemos usar Shapiro–Wilk, una curva de densidad y Lilliefors. Esta última prueba ajusta la evaluación de normalidad cuando la media y la desviación estándar se estiman con la misma muestra. El valor p convencional de Kolmogorov–Smirnov para una distribución completamente especificada no contempla esa estimación.
 
 ```{r}
 shapiro.test(db$Age)
-```
-
-
-### Kolmogorov Smirnov
-
-```{r}
-ks.test(db$Age, "pnorm", mean = mean(db$Age, na.rm = T), sd(db$Age, na.rm = T))
-```
-
-### Lilliefors
-
-
-```{r}
-library(nortest)
-lillie.test(db$Age)
-```
-
-### Gráficos
-
-```{r}
-plot(density(db$Age))
+plot(density(db$Age, na.rm = TRUE), main = "Distribución de la edad",
+     xlab = "Edad (años)", ylab = "Densidad")
+nortest::lillie.test(db$Age)
 ```
 
 ```{r}
-library(lattice)
-densityplot(db$Age)
+cuantitativas <- db[c("Age", "Height")]
+auto_shapiro_raw(cuantitativas)
 ```
+
+La función auxiliar aplica Shapiro–Wilk a cada columna numérica seleccionada sobre todos los registros. Sus etiquetas «Normal» y «Non-normal» resumen una decisión por umbral. Para evaluar una comparación entre grupos hay que revisar las distribuciones correspondientes a cada grupo o los residuos, según el procedimiento.
+
+### Varianzas y alternativas para grupos independientes
+
+Levene permite examinar la igualdad de varianzas. La T de Student con varianza combinada requiere una justificación para asumir una varianza común. El valor p de Levene, por sí solo, aporta información insuficiente para decidir ese supuesto.
 
 ```{r}
-library(car)
-qqPlot(db$Age)
+car::leveneTest(puntuacion ~ School, data = db_demo)
+t.test(puntuacion ~ School, data = db_demo, var.equal = TRUE)
 ```
 
-### Alternativa válida
-
+Mann–Whitney compara las distribuciones mediante rangos. Su interpretación como diferencia de medianas requiere condiciones adicionales, como distribuciones de forma y dispersión semejantes que difieran por un desplazamiento.
 
 ```{r}
-library(olsrr)
-ols_test_normality(db$Age)
+wilcox.test(puntuacion ~ School, data = db_demo, exact = FALSE)
 ```
 
+### Correlaciones
 
-```{r}
-auto_shapiro_raw(db)
-```
-
-
-## Homocedasticidad
-
-
-```{r}
-leveneTest(Age ~ Gender, data = db)
-```
-
-
-## Correlaciones
-
-### Pearson
+Pearson resume una asociación lineal. Spearman usa los rangos y Kendall la concordancia de pares para estudiar asociaciones monotónicas. La pregunta, la escala de medición, la forma de la relación y las observaciones influyentes orientan la elección. Una correlación observada no establece causalidad.
 
 ```{r}
 cor.test(db$Age, db$Height, method = "pearson")
+cor.test(db$Age, db$Height, method = "spearman", exact = FALSE)
+cor.test(db$Age, db$Height, method = "kendall", exact = FALSE)
 ```
 
-### Spearman
+### Dos mediciones de las mismas personas
 
-
-```{r}
-cor.test(db$Age, db$Height, method = "spearman")
-```
-
-### Kendall
-
+En `datasets::sleep`, el mismo ID aparece bajo dos condiciones. `extra` expresa horas adicionales de sueño. Con `pivot_wider()` alineamos los valores de cada persona en una sola fila antes de calcular la diferencia.
 
 ```{r}
-
-```
-
-## Diferencia entre grupos independientes
-
-### T de Student
-
-```{r}
-t.test(db$Age ~ db$Gender, var.equal = TRUE)
-```
-
-### T de Welch
-
-```{r}
-t.test(db$Age ~ db$Gender, var.equal = FALSE)
-# o sin el argumento var.equal
-t.test(db$Age ~ db$Gender)
-```
-
-### U de Mann-Whitney o Prueba de Wilcoxon
-
-
-```{r}
-wilcox.test(db$Age ~ db$Gender)
-```
-
-## Diferencia entre grupos dependientes
-
-Para realizar pruebas pareadas necesitamos una columna por medición. 
-
-```{r}
-sleep <- sleep
-```
-
-Si la visualizamos, cada fila es una observación individual.
-
-
-```{r}
-sleep |> tibble()
-```
-
-Necesitamos una columna por tiempo de medición.
-
-
-```{r}
-library(tidyr)
-sleep2 <- sleep %>% 
-    pivot_wider(
-        id_cols = "ID", 
-        names_from = "group", 
-        values_from = "extra", 
-        names_prefix = "Medicion"
-        )
-
-sleep2 |> tibble()
-```
-
-### T pareada
-
-El requisito de normalidad para T pareada se realiza basado en la diferencia de ambas mediciones.
-
-```{r}
-sleep2 <- sleep2 |>
-    mutate(
-        difmed = Medicion1 - Medicion2
-    )
-
+sleep2 <- tidyr::pivot_wider(datasets::sleep, id_cols = ID,
+                             names_from = group, values_from = extra,
+                             names_prefix = "Medicion")
+sleep2$difmed <- sleep2$Medicion1 - sleep2$Medicion2
+sleep2
 shapiro.test(sleep2$difmed)
-```
-
-
-```{r}
 t.test(sleep2$Medicion1, sleep2$Medicion2, paired = TRUE)
+wilcox.test(sleep2$Medicion1, sleep2$Medicion2, paired = TRUE, exact = FALSE)
 ```
 
-### Prueba de rangos de Wilcoxon o wilcoxon pareada
-
-```{r}
-wilcox.test(sleep2$Medicion1, sleep2$Medicion2, paired = TRUE)
-```
-
+La T pareada estima la media de las diferencias dentro de las personas. Para valorar la normalidad se examinan esas diferencias. La alternativa de Wilcoxon usa rangos con signo y su interpretación habitual como prueba de localización supone simetría de las diferencias.
