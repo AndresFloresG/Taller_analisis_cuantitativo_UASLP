@@ -1,275 +1,237 @@
-# Limpieza de base de datos 
+# Limpieza y codificación de una base de datos
 
-Habitualmente las bases de datos utilizadas son llenadas a mano en excel o Google Sheets, por lo que tenemos que intervenir para verificar y limpiar los datos. 
+## ¿Por qué revisar antes de analizar?
+
+Si «Female» y «female» se cuentan por separado, la tabla presenta dos categorías para una misma respuesta. Si la edad se importa como texto, R tampoco puede calcular su media directamente. Limpiar comienza por localizar estas diferencias y contrastarlas con la pregunta del instrumento o con el registro de origen.
+
+**Durante los diez minutos de práctica**, sigue las instrucciones del ejercicio al final del capítulo. La conversión numérica, los factores y las operaciones agrupadas quedan disponibles como demostración y consulta.
+
+## Carga y conservación del original
+
+Si todavía no existe `Objetos.RData`, ejecuta las instrucciones de importación y almacenamiento del capítulo anterior. Recuperamos el Excel utilizado para enseñar limpieza. La serie de Google Sheets se utiliza después para los análisis estadísticos.
 
 ```{r}
 load(file.path("data", "_raw_RData", "Objetos.RData"))
-db <- objetos$base # Cargamos la base de datos y le colocamos el nombre al objeto como "db"
+db <- objetos$base
+db0 <- db
 ```
 
-## Verificación con R Base
+Consulta los valores originales en `db`. Haz las correcciones en `db0` para poder comparar cada cambio con la captura.
 
-La mayor parte de las comprobaciones se pueden realizar con R base (sin instalar paquetes adicionales) a excepción de los números mal codificados.
+## Verificación de la estructura
 
 ```{r}
-summary(db)
-str(db)
+dim(db)
 ```
 
-Otras comprobaciones necesitan librerías adicionales. 
+```{r, results='hide'}
+str(db)
+summary(db)
+```
 
-Cargamos librerías útiles para esta comprobación.
+En la salida de `str(db)`, busca `Age`. El diccionario la describe como edad en años, una cantidad, pero R la reconoce como texto. Por eso el resumen inicial de esa columna todavía no proporciona un intervalo de edades.
+
+## Identificación de problemas
+
+### Identificadores repetidos y faltantes
+
+```{r}
+frecuencias_id <- table(db$ID)
+repetidos <- frecuencias_id[frecuencias_id > 1]
+repetidos
+sum(is.na(db$ID))
+```
+
+Los nombres de `repetidos` son los identificadores presentes más de una vez. Para consultar sus registros, seleccionamos las filas cuyo ID pertenece a ese conjunto y mostramos tres columnas que ayudan a compararlas.
+
+```{r}
+db[db$ID %in% names(repetidos), c("Observation", "ID", "Age")]
+```
+
+Un mismo participante puede tener varias mediciones. Antes de decidir si sobra una fila, revisa qué representa cada registro según el diseño. Un ID ausente plantea otra pregunta: ¿a quién corresponde el registro?
+
+### Faltantes y categorías inconsistentes
+
+```{r}
+is.na(db$Age)
+sum(is.na(db$Age))
+table(db$Gender, useNA = "ifany")
+```
+
+`is.na()` marca los faltantes reconocidos por R. Una celda vacía de Excel puede importarse como `NA`. En cambio, en `Age` hay textos literales como `"NA"` y `"No responde"`, que este conteo no incluye. Una opción como «No aplica», si un instrumento la ofrece, puede indicar que la pregunta no correspondía al participante. Conviene conservar esas distinciones al revisar el cuestionario.
+
+En la tabla de `Gender`, compara «F», «female» y «Female». La opción `useNA = "ifany"` muestra también los registros sin respuesta cuando los hay.
+
+### Respuestas ordinales
+
+```{r}
+table(db$GOAL1, useNA = "ifany")
+```
+
+«Strongly Agree» y «Strongly agree» difieren en la escritura. «Strongly disagree» expresa la respuesta opuesta. Buscar solo los fragmentos «strong» y «agre» podría reunir los dos extremos. Más adelante estableceremos equivalencias exactas. El orden de los niveles corresponde al instrumento. Si se asignan números a esos niveles, el ítem sigue siendo ordinal.
+
+### Edad almacenada como texto y valores fuera de rango
+
+```{r}
+class(db$Age)
+unique(db$Age)
+```
+
+Observa la coma decimal de «18,62», la palabra «twenty» y los códigos de ausencia. Una edad negativa es imposible. Para un ítem, en cambio, solo podemos afirmar que una respuesta cae fuera del rango permitido si conocemos las opciones del instrumento. Un valor atípico puede ser posible y requiere revisión antes de corregirlo.
+
+## Corrección individual para la práctica
+
+```{r}
+library(dplyr)
+db0$Gender <- replace_values(db0$Gender, c("F", "female") ~ "Female")
+table(db$Gender, useNA = "ifany")
+table(db0$Gender, useNA = "ifany")
+```
+
+La primera entrada de `replace_values()` indica la columna. A la izquierda de `~` agrupamos las variantes observadas y a la derecha escribimos la categoría que las reúne. La asignación actualiza la copia. Comprueba que la suma de las tres frecuencias iniciales coincide con la frecuencia final de «Female».
+
+## Demostración: convertir la edad y revisar el resultado
+
+En esta columna de años, los valores con coma observados tienen una o dos cifras decimales. Sustituimos la coma en esos casos. Antes de convertir, localizamos por fila cualquier texto que todavía no tenga forma numérica.
+
+```{r}
+edad_texto <- db$Age
+decimal <- grepl("^[0-9]+,[0-9]{1,2}$", edad_texto)
+edad_texto[decimal] <- sub(",", ".", edad_texto[decimal], fixed = TRUE)
+es_numero <- grepl("^-?[0-9]+([.][0-9]+)?$", edad_texto)
+revisar <- !is.na(edad_texto) & !es_numero
+db[revisar, c("ID", "Age")]
+edad_texto[revisar] <- NA_character_
+db0$Age <- as.numeric(edad_texto)
+class(db0$Age)
+sum(is.na(db$Age))
+sum(is.na(db0$Age))
+stopifnot(identical(is.na(db0$Age) & !is.na(db$Age), revisar))
+```
+
+Los textos señalados quedan pendientes de cotejo en el Excel original. En la copia numérica son `NA`. Inspecciona ahora el rango y las filas con edad negativa. Conservamos también los valores 200 y 999 para verificar si son errores o códigos especiales.
+
+```{r}
+range(db0$Age, na.rm = TRUE)
+db0[which(db0$Age < 0), c("ID", "Age")]
+```
+
+## Factores y etiquetas
+
+Un factor nominal representa categorías. En este ejemplo colocamos «Female» como primer nivel. Para el ítem ordinal usamos los cinco niveles de GOAL especificados en el material del instrumento del taller. Primero agrupamos las variantes observadas y comprobamos que todos los valores presentes están contemplados.
+
+```{r}
+db0$GOAL1 <- replace_values(trimws(db0$GOAL1),
+  c("Strong Agree", "Strongly Agree", "strongly agree") ~ "Strongly agree"
+)
+niveles_goal <- c("Strongly disagree", "Disagree", "Undecided", "Agree", "Strongly agree")
+niveles_gender <- c("Female", "Male")
+db0$Gender <- trimws(db0$Gender)
+stopifnot(all(na.omit(db0$Gender) %in% niveles_gender),
+          all(na.omit(db0$GOAL1) %in% niveles_goal))
+db0$Gender <- factor(db0$Gender, levels = niveles_gender)
+db0$GOAL1 <- factor(db0$GOAL1, levels = niveles_goal, ordered = TRUE)
+levels(db0$Gender)
+levels(db0$GOAL1)
+table(db$GOAL1, db0$GOAL1, useNA = "ifany")
+stopifnot(identical(is.na(db$Gender), is.na(db0$Gender)),
+          identical(is.na(db$GOAL1), is.na(db0$GOAL1)))
+```
+
+Codificar establece cómo se representan las respuestas. Etiquetar añade una descripción a la columna. El nombre `Gender` sigue sirviendo para acceder a ella, «Género» es su etiqueta en el diccionario y «Female» y «Male» son sus niveles.
+
+```{r}
+library(table1)
+label(db0$Age) <- "Edad en años"
+label(db0$Gender) <- "Género"
+label(db0$Age)
+```
+
+## Ejercicio práctico (10 minutos)
+
+| Tiempo | Qué hacer y qué comprobar |
+|---|---|
+| 2 min | Carga `Objetos.RData`, crea `db` y `db0` y revisa las dimensiones. El Excel contiene 104 filas y 66 columnas. |
+| 2 min | Ejecuta el bloque de frecuencias de ID. Debes encontrar cuatro identificadores con dos registros cada uno y cero ID faltantes. Conserva las ocho filas para revisión. |
+| 2 min | Revisa la tabla original de `Gender` y cuenta los faltantes de `Age`. Hay diez faltantes reconocidos en `Gender` y ninguno reconocido inicialmente en `Age`, aunque contiene respuestas textuales. |
+| 3 min | Ejecuta la corrección individual de `Gender`. Comprueba que sus 35 respuestas «Female», 6 «F» y 12 «female» pasan a una frecuencia de 53. |
+| 1 min | Compara la misma columna en `db` y `db0`. Explica qué valores cambiaron y dónde puedes consultar la captura original. |
+
+## Material complementario: procedimientos agrupados
+
+### Revisar varias columnas y recodificar equivalencias conocidas
 
 ```{r}
 library(tidyverse)
-library(stringi)
+vars_categ <- c("Gender", "Smoke", "School", "SES", "Enrollment", "Course",
+                "Law", "Economic", "Region", "Status")
+vars_lik <- c("GOAL1", "GOAL2", "GOAL3", paste0("Pre_IDARE", 1:5),
+              paste0("Post_IDARE", 1:5), paste0("PSICO", 1:5))
+lapply(db[vars_categ], table, useNA = "ifany")
+lapply(db[vars_lik], table, useNA = "ifany")
 ```
 
-### ID duplicados
-
-Comprobamos los ID duplicados
+En la copia corregimos diferencias de escritura. Conservamos «0» en Smoke, «No responde» y el texto «NA» en SES y GOAL3 hasta confirmar su significado. Para GOAL3 se comparan las respuestas completas.
 
 ```{r}
-duplicados_check <- db$ID |> 
-    table() |> 
-    sort(decreasing = T) |>
-    head(n = 10)
-
-duplicados_check
+db1 <- db0 |>
+  mutate(
+    Smoke = replace_values(Smoke, "NO" ~ "No", "yes" ~ "Yes"),
+    School = replace_values(School, "Privte" ~ "Private", c("public", "PUBLIC") ~ "Public"),
+    SES = replace_values(SES, "Highh" ~ "High", "med" ~ "Medium"),
+    GOAL3 = replace_values(GOAL3, c("Strongly Agree", "STRONGLY AGREE") ~ "Strongly agree")
+  )
+table(db$GOAL3, db1$GOAL3, useNA = "ifany")
 ```
 
+### Convertir las demás columnas cuantitativas
+
+La tabla de revisión conserva la fila y el texto original. La expresión regular delimita el valor completo. Solo aceptamos la coma en las columnas donde encontramos separadores decimales y con los patrones revisados. En `Definitive` dejamos pendientes las comas con tres cifras a la derecha para confirmar el formato antes de interpretarlas.
 
 ```{r}
-dup_ids <- names(duplicados_check[1:4])
-db[1:5] |> filter(ID %in% dup_ids )
-```
-
-
-
-### Variables categóricas mal codificadas
-
-Método 1, individuales:
-
-```{r}
-db$Gender |>
-    table()
-```
-
-Método 2, agrupado
-
-Creamos un vector con las variables categóricas.
-```{r}
-vars_categ <- c(
-    "Gender", 
-    "Smoke", 
-    "School", 
-    "SES", 
-    "Enrollment", 
-    "Course", 
-    "Law", 
-    "Economic", 
-    "Region", 
-    "Status"
-)
-```
-
-Ahora aplicamos la función table al grupo.
-
-```{r}
-lapply(db[vars_categ], table)
-```
-
-### Variables Likert
-
-```{r}
-vars_lik <- c(
-    "GOAL1",
-    "GOAL2",
-    "GOAL3",
-    "Pre_IDARE1",
-    "Pre_IDARE2",
-    "Pre_IDARE3",
-    "Pre_IDARE4",
-    "Pre_IDARE5",
-    "Post_IDARE1",
-    "Post_IDARE2",
-    "Post_IDARE3",
-    "Post_IDARE4",
-    "Post_IDARE5",
-    "PSICO1",
-    "PSICO2",
-    "PSICO3",
-    "PSICO4",
-    "PSICO5"
-)
-```
-
-
-```{r}
-lapply(db[vars_lik], table)
-```
-
-### Variables continuas que aparecen como texto
-
-
-```{r}
-vars_numtext <- c(
-  "Age", 
-  "Height",
-  "Weight",
-  "BMI",
-  "Score",
-  "MotherAge",
-  "FatherAge",
-  "SemAcum",
-  "Exam1", 
-  "Exam2",
-  "Exam3",
-  "Exam4",
-  "ExamAcum", 
-  "Definitive"
-)
-```
-
-
-```{r}
+vars_numtext <- c("Height", "Weight", "BMI", "Score", "MotherAge", "FatherAge",
+                  "SemAcum", "Exam1", "Exam2", "Exam3", "Exam4", "ExamAcum", "Definitive")
 sapply(db[vars_numtext], class)
-```
-
-::: {.callout-note}
-
-La verificación para estas variables debe ser cuidadosa, ya que podría derivar en introducción de NA's.
-
-:::
-
-
-```{r}
-db %>%
-  mutate(Fila = row_number()) %>%
-  select(Fila, all_of(vars_numtext)) %>%
-  pivot_longer(
-    cols = all_of(vars_numtext),
-    names_to = "Variable",
-    values_to = "Valor",
-    values_transform = as.character
-  ) %>%
+revision <- db |>
+  mutate(Fila = row_number()) |>
+  select(Fila, all_of(vars_numtext)) |>
+  pivot_longer(-Fila, names_to = "Variable", values_to = "Valor",
+               values_transform = as.character) |>
   mutate(
-    Valor_num = suppressWarnings(as.numeric(Valor))
-  ) %>%
-  filter(
-    is.na(Valor_num),
-    !is.na(Valor),
-    Valor != "NA"
-  ) %>%
-  select(Variable, Fila, Valor) %>%
-  print(n = nrow(.))
-```
-
-
-### Valores fuera de rango
-
-## Correcciones
-
-### Variables categóricas mal codificadas y variables likert
-
-Recodificación individual:
-
-```{r}
-db$Gender <- db$Gender |>
-  replace_values(
-    c("F", "female") ~ "Female"
+    decimal = (Variable %in% c("Weight", "Exam1", "Exam4", "ExamAcum", "Definitive") &
+                 grepl("^[0-9]+,[0-9]{1,2}$", Valor)) |
+              (Variable == "BMI" & grepl("^[0-9]+,[0-9]{4,}$", Valor)),
+    Texto = if_else(decimal, sub(",", ".", Valor, fixed = TRUE), Valor),
+    Pendiente = !is.na(Texto) & !grepl("^-?[0-9]+([.][0-9]+)?$", Texto),
+    Numero = as.numeric(replace(Texto, Pendiente, NA_character_))
   )
+revision |> filter(Pendiente) |> select(Fila, Variable, Valor) |> print(n = Inf)
+
+# Recuperamos los valores numéricos en el mismo orden de filas.
+numeros <- revision |>
+  select(Fila, Variable, Numero) |>
+  pivot_wider(names_from = Variable, values_from = Numero) |>
+  arrange(Fila)
+stopifnot(identical(numeros$Fila, seq_len(nrow(db))))
+db1 <- db1 |> mutate(across(all_of(vars_numtext), ~ numeros[[cur_column()]]))
 ```
 
-Recodificación agrupada:
+### Verificación y almacenamiento
 
-
-```{r}
-db0 <- db |> #Creamos una base nueva para no sobreescribir en caso de errores
-  mutate( # Función para transformar base de datos
-    Smoke = replace_values( # Función para reemplazar valores
-      Smoke, # Variable que se reemplazará
-      c("0", "NO") ~ "No", 
-      "No responde" ~ NA,
-      "yes" ~ "Yes"
-    ),
-    School = replace_values(
-      School,
-      "Privte" ~ "Private",
-      c("public", "PUBLIC") ~ "Public"
-    ),
-    SES = replace_values(
-      SES, 
-      "Highh" ~ "High",
-      "med" ~ "Medium",
-      "NA" ~ NA
-    ),
-    ####
-    # Continuar
-    #####
-    GOAL1 = case_when(
-      str_detect(GOAL1, regex("strong", ignore_case = T)) & 
-        str_detect(GOAL1, regex("agre", ignore_case = T)) ~ "Strongly agree",
-      TRUE ~ GOAL1
-    ),
-    ### 
-    # Otra manera
-    ###
-    GOAL3 = case_when(
-      str_detect(GOAL3, "NA") | is.na(GOAL3) ~ NA_character_,
-      TRUE ~ str_to_sentence(GOAL3)
-    )
-  )
-```
-
-
-### Variables continuas que aparecen como texto
-
-Para estas variables se aplica la corrección de acuerdo con el error encontrado. Lo más sencillo es utilizar un flujo secuencial en el que se corrige paso por paso los errores, ya que de no realizarlo correctamente podemos perder información. 
-
+Repetimos los controles sobre la copia final. La diferencia de faltantes debe coincidir, columna por columna, con las filas pendientes. Comprueba también los niveles de GOAL1, el rango de edad y la conservación de los identificadores en su orden original.
 
 ```{r}
-db1 <- db0 %>% # Creamos otro objeto (base) para evitar sobreescribir e introducir errores. Usamos operador pipe versátil
-  mutate(
-    across(all_of(vars_numtext), ~str_replace_all(., ",", "."))
-  )
-```
-
-Comprobamos 
-
-
-```{r}
-db1 %>%
-  mutate(Fila = row_number()) %>%
-  select(Fila, all_of(vars_numtext)) %>%
-  pivot_longer(
-    cols = all_of(vars_numtext),
-    names_to = "Variable",
-    values_to = "Valor"
-  ) %>%
-  mutate(
-    Valor_num = suppressWarnings(as.numeric(Valor))
-  ) %>%
-  filter(
-    is.na(Valor_num),
-    !is.na(Valor),
-    Valor != "NA"
-  ) %>%
-  select(Variable, Fila, Valor) %>%
-  print(n = nrow(.))
-```
-
-
-### Etiquetado
-
-
-
-
-## Almacenar datos
-
-Una vez corregidos los datos, podemos almacenarlos.
-
-
-```{r}
+cuantitativas <- c("Age", vars_numtext)
+antes <- colSums(is.na(db[cuantitativas]))
+despues <- colSums(is.na(db1[cuantitativas]))
+data.frame(antes, despues, nuevos = despues - antes)
+pendientes <- table(factor(revision$Variable[revision$Pendiente], levels = vars_numtext))
+stopifnot(all(despues - antes == c(sum(revisar), as.integer(pendientes))),
+          all(sapply(db1[cuantitativas], is.numeric)),
+          identical(dim(db1), dim(db)), identical(db1$ID, db$ID))
+table(db1$GOAL1, useNA = "ifany")
+range(db1$Age, na.rm = TRUE)
 saveRDS(db1, file = file.path("data", "_raw_RData", "base_corregida.rds"))
 ```
+
+El archivo contiene las recodificaciones, factores, etiquetas y conversiones mostradas. Los ID repetidos, las edades cuestionables y las respuestas pendientes de interpretación requieren cotejo con la fuente. Los capítulos de análisis siguen leyendo la serie de Sheets desde `base.rds`.
