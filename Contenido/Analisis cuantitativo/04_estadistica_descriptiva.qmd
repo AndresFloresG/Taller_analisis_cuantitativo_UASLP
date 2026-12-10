@@ -1,0 +1,147 @@
+# Estadística descriptiva
+
+## ¿Qué queremos conocer de los participantes?
+
+Antes de analizar las respuestas a un cuestionario, interesa saber quiénes participaron y cómo se distribuyeron sus respuestas. Una descripción permite reconocer categorías frecuentes, diferencias entre grupos o valores que conviene revisar en la fuente. Por ejemplo, podemos preguntar qué edades están representadas en la encuesta y qué código se eligió con mayor frecuencia en un ítem.
+
+## Elegir las medidas
+
+| Variable | Qué podemos describir |
+|---|---|
+| Categórica, como tipo de escuela | La frecuencia absoluta cuenta los registros de cada categoría. La frecuencia relativa divide ese conteo entre el total considerado. Multiplicada por 100, da el porcentaje. Junto con los faltantes, estas frecuencias permiten ver cómo se distribuye el grupo. |
+| Ítem ordinal de un cuestionario | Presentamos las frecuencias de respuesta en el orden de las categorías. Un solo ítem describe una respuesta concreta. Una puntuación de instrumento puede reunir varios ítems según reglas propias. |
+| Cuantitativa, como edad | La media es el promedio y la mediana es el valor central de los datos ordenados. La desviación estándar describe la dispersión alrededor de la media. El rango intercuartílico es la diferencia entre el tercer y el primer cuartil y resume la amplitud del 50 % central. El mínimo y el máximo muestran los extremos observados. |
+
+La pregunta de investigación orienta la elección. Por ejemplo, si unas pocas edades altas elevan el promedio, comparar la media con la mediana y mirar la distribución ayuda a interpretar el centro. Podemos tomar esa decisión a partir de los datos y de la pregunta sin recurrir a una prueba de normalidad.
+
+## Preparar la base (bloque preparado)
+
+Ejecuta el bloque desde el proyecto del taller. `base.rds` contiene la pestaña **Datos** de Google Sheets, guardada en el capítulo de importación. La copia del Excel empleada para practicar limpieza se guardó por separado en `base_corregida.rds`.
+
+```{r}
+library(table1)
+library(ggplot2)
+db <- readRDS(file.path("data", "_raw_RData", "base.rds"))
+dim(db)
+db_desc <- db
+```
+
+Conservamos la edad numérica. En la copia representamos género y escuela como factores y ordenamos los niveles de estatus socioeconómico. Para EMO1 creamos una columna de presentación con los códigos observados en orden numérico. Así podemos contar respuestas y conservar la columna numérica original. El diccionario identifica el contenido del ítem, pero no especifica el texto de las opciones de respuesta.
+
+```{r}
+db_desc$Gender <- factor(db_desc$Gender)
+db_desc$School <- factor(db_desc$School)
+stopifnot(all(na.omit(db_desc$SES) %in% c("Low", "Medium", "High")))
+db_desc$SES <- factor(db_desc$SES, levels = c("Low", "Medium", "High"), ordered = TRUE)
+db_desc$EMO1_respuesta <- factor(db_desc$EMO1, levels = sort(unique(db_desc$EMO1)),
+                                 ordered = TRUE)
+
+label(db_desc$Age) <- "Edad en años"
+label(db_desc$Gender) <- "Género"
+label(db_desc$School) <- "Tipo de escuela"
+label(db_desc$SES) <- "Estatus socioeconómico"
+label(db_desc$EMO1_respuesta) <- "Nerviosismo o inquietud sin razón durante el aislamiento preventivo"
+```
+
+## Una tabla para varias variables
+
+`table1()` elige el resumen según cómo esté almacenada cada columna. En la fórmula, `~` introduce las variables y `+` incorpora otra. El argumento `data` indica dónde buscarlas. Volveremos a usar fórmulas en las pruebas estadísticas.
+
+### Tabla general
+
+```{r}
+tabla_general <- table1(~ Age + Gender + School + SES, data = db_desc)
+```
+
+```{r, eval=FALSE}
+tabla_general
+```
+
+```{r, echo=FALSE}
+if (knitr::is_html_output()) tabla_general else table1::t1flex(tabla_general)
+```
+
+Lee primero el encabezado: **N** indica el número de registros. Bajo cada etiqueta categórica aparecen las opciones y su frecuencia, seguida del porcentaje entre paréntesis. En edad, **Mean (SD)** presenta la media y la desviación estándar en años. **Median [Min, Max]** muestra la mediana y los extremos observados. El rango intercuartílico se calcularía a partir de los cuartiles.
+
+### Tabla por tipo de escuela
+
+El símbolo `|` separa las variables que describimos de la que forma los grupos. Antes de ejecutar la tabla, comprueba que cada participante tiene un tipo de escuela. Si aparece un faltante, revisa cómo documentar ese grupo antes de continuar.
+
+```{r}
+table(db_desc$School, useNA = "ifany")
+stopifnot(!anyNA(db_desc$School))
+tabla_escuela <- table1(~ Age + Gender + SES | School, data = db_desc)
+```
+
+```{r, eval=FALSE}
+tabla_escuela
+```
+
+```{r, echo=FALSE}
+if (knitr::is_html_output()) tabla_escuela else table1::t1flex(tabla_escuela)
+```
+
+Cada columna usa su propio denominador. En **Private**, 26 de 50 participantes figuran como **Female** (52 %). En **Public**, son 23 de 50 (46 %). **Overall** reúne los dos grupos: 49 de 100 (49 %). La diferencia observada describe esta muestra. Para evaluar significación estadística haría falta un análisis posterior.
+
+En estas variables no hay faltantes. Cuando una variable resumida tiene valores ausentes, la configuración predeterminada de `table1` los indica en una fila **Missing**. Para las categorías, el porcentaje predeterminado usa el total de la columna, incluidos los faltantes.
+
+### Distribución de respuestas a EMO1
+
+```{r}
+tabla_item <- table1(~ EMO1_respuesta, data = db_desc)
+```
+
+```{r, eval=FALSE}
+tabla_item
+```
+
+```{r, echo=FALSE}
+if (knitr::is_html_output()) tabla_item else table1::t1flex(tabla_item)
+```
+
+Lee cada fila como la cantidad y el porcentaje de participantes que seleccionaron ese código. Al convertir los códigos a factor para esta tabla, pedimos una distribución por categoría.
+
+## Representar un ítem con ggplot2
+
+`ggplot()` indica la base y `aes()` relaciona una variable con el eje horizontal (`x`). El signo `+` añade una capa. La función `geom_bar()` cuenta las respuestas y dibuja una barra por categoría. Con `labs()` nombramos los ejes.
+
+```{r}
+ggplot(data = db_desc, aes(x = EMO1_respuesta)) +
+  geom_bar() +
+  labs(x = "Respuesta a EMO1 (código)", y = "Frecuencia")
+```
+
+Las barras siguen el orden de los códigos y su altura indica cuántas personas eligieron cada uno. Las 100 respuestas tienen código. Si hubiera faltantes, el eje discreto de este gráfico mostraría una categoría adicional para ellos.
+
+## Ejercicio práctico (15 minutos)
+
+| Tiempo | Instrucción y pregunta |
+|---|---|
+| 3 min | Carga la base y ejecuta el bloque preparado. Identifica la edad, la variable que agrupa a las escuelas y el ítem del cuestionario. |
+| 4 min | Genera y consulta `tabla_general`. ¿Cuántos registros incluye? Lee la media de edad con su unidad y el porcentaje de participantes en escuelas públicas. |
+| 4 min | Usa `\| School` para generar la tabla por escuela. Compara los porcentajes de **Female** y explica por qué divides entre 50 al leer cada grupo. |
+| 4 min | Construye el gráfico de barras. Identifica la respuesta más frecuente y comprueba su conteo con la tabla del ítem. |
+
+**Resultados para comprobar.** Participaron 100 personas. La media de edad fue 18.9 años (desviación estándar de 2.02 años) y el 50 % pertenecía a escuelas públicas. La frecuencia de **Female** fue seis puntos porcentuales mayor en **Private** que en **Public**. En EMO1, el código 3 fue el más frecuente, con 31 respuestas de 100. Su significado verbal requiere consultar las opciones del instrumento.
+
+## Material complementario: dos gráficos para la edad
+
+### Histograma
+
+```{r}
+ggplot(data = db_desc, aes(x = Age)) +
+  geom_histogram(binwidth = 1, boundary = 16) +
+  labs(x = "Edad (años)", y = "Frecuencia")
+```
+
+Aquí cada barra cuenta edades dentro de un intervalo de un año. Esta amplitud permite ver dónde se concentran las edades entre los extremos observados, aproximadamente 16 y 28 años. Intervalos más anchos reunirían más edades y ocultarían parte del detalle.
+
+### Diagrama de caja
+
+```{r}
+ggplot(data = db_desc, aes(x = School, y = Age)) +
+  geom_boxplot() +
+  labs(x = "Tipo de escuela", y = "Edad (años)")
+```
+
+Ahora `y` indica la variable cuantitativa. En cada escuela, la línea central marca la mediana y la caja se extiende del primer al tercer cuartil. Los bigotes llegan hasta las observaciones más alejadas dentro de 1.5 rangos intercuartílicos de la caja. Los puntos más allá de los bigotes indican edades que conviene examinar en contexto antes de considerar una corrección o exclusión.
