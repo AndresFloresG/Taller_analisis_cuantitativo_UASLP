@@ -27,6 +27,8 @@ Usualmente estos archivos los "generamos" en Excel/Google Sheets dando click en 
 
 Actualmente son menos frecuentes para el modelo de análisis "Tidy data" ya que después de su introducción en el 2019 se facilitó la lectura a partir de Excel, Google Sheets y SharePoint.
 
+También es posible usar gestores de datos más avanzados como MySQL, MariaDB o sistemas de gestión de datos como Grist o Baserow. 
+
 Podemos cargar un archivo .csv utilizando la función `read.csv()` o `read.delim`.
 
 ```{r}

@@ -3,7 +3,7 @@ project:
   execute-dir: project
   
 profile: 
-  default: sitio
+  default: test
          #
          # Opciones posibles: 
          # sitio --> Genera un archivo html en la ruta _Material_sitio
