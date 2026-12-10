@@ -1,127 +1,158 @@
-# Bases de datos 
+# Bases de datos
 
-Base de datos utilizada: lsm::survey
+## Fuentes de datos en investigación
 
-Ya mencionamos cómo crear bases de datos en R mediante funciones, pero esto no es util en la práctica donde utilizamos software de gestión de datos como RedCap, OpenClinica, cuestionarios como Microsoft Forms, Googleforms o ingresamos datos directamente en una hoja de cálculo de Excel o Google Sheets. 
+En el capítulo anterior escribimos en R las respuestas ficticias de cinco participantes. En una investigación solemos partir de registros que ya existen en una hoja de Excel, en una base institucional o en un sistema de captura como REDCap u OpenClinica. También podemos obtener respuestas mediante Google Forms o Microsoft Forms. Si un formulario alimenta una hoja colaborativa, podemos leer desde R los registros disponibles en ese momento.
 
-Podemos cargar bases de datos directamente desde nuestro equipo o cargarlos directamente desde internet (principalmente en Google Sheets).
+## Organización de una base de datos
 
-## Cargado de bases de datos 
+En nuestro cuestionario, cada **fila** correspondía a un participante, cada **columna** a una variable y cada **celda** al valor registrado. Por ejemplo, para consultar la respuesta al primer ítem del participante 3, buscamos la fila cuyo `ID` es 3 y la columna `Item1`. El identificador distingue a los participantes y el nombre de la columna permite localizar la variable.
 
-### Valores separados por comas (CSV)
+Una respuesta en blanco puede aparecer en R como `NA`, un dato faltante. Si se aplicó el cuestionario varias veces, conviene preguntar qué representa cada fila. Según la organización elegida, podría corresponder a un participante o a una aplicación del cuestionario a ese participante.
 
-Un archivo ".csv" o "Valores Separados por comas(Comma-Separated Values)" es un archivo similar a un excel pero "comprimido".
+## Diccionario de variables
 
-Puede abrirse y editarse en cualquier editor de texto plano (Bloc de notas) y es universalmente compatible con hojas de cálculo como Excel o Google Sheets.
+¿Qué significa `Age` y en qué unidad está registrada la edad? Abre el diccionario para relacionar los nombres de las columnas con su significado. El archivo del taller contiene dos campos, **Columna** y **Etiqueta sugerida**. Por ejemplo, la etiqueta de `Age` es «Edad en años».
 
-Un ejemplo simple sería:
+Un diccionario más detallado puede documentar el tipo de variable, los valores permitidos, las unidades de medición, la codificación de las respuestas y las reglas de puntuación de un instrumento, cuando esa información está disponible.
 
-```csv
-Nombre,Edad,Ciudad
-Ana,28,Madrid
-Carlos,34,México CDMX
-Lucía,22,Buenos Aires
-```
+## Importación desde CSV
 
-Usualmente estos archivos los "generamos" en Excel/Google Sheets dando click en "guardar como" csv. 
+CSV significa *comma-separated values* o valores separados por comas. Es un archivo de texto en el que cada línea suele representar un registro y un delimitador, habitualmente una coma, separa sus campos. Se puede generar desde una hoja de cálculo al guardar o exportar la hoja en formato CSV.
 
-Actualmente son menos frecuentes para el modelo de análisis "Tidy data" ya que después de su introducción en el 2019 se facilitó la lectura a partir de Excel, Google Sheets y SharePoint.
-
-También es posible usar gestores de datos más avanzados como MySQL, MariaDB o sistemas de gestión de datos como Grist o Baserow. 
-
-Podemos cargar un archivo .csv utilizando la función `read.csv()` o `read.delim`.
+Con el proyecto abierto, ejecuta estas dos líneas. El argumento entre comillas indica dónde encontrar el archivo a partir de la raíz del proyecto. La primera línea guarda el diccionario en `dict` y la segunda muestra sus primeras filas.
 
 ```{r}
 dict <- read.csv("data/_Bases/Dic_survey.csv")
-dict_delim <- read.delim(
-  "data/_Bases/Dic_survey.csv", # Archivo
-  sep = ","                     # Delimitador, "Separado por comas" significa que el delimitador es una coma
-  )
+head(dict)
 ```
 
-### Hojas de cálculo de Excel
+## Importación desde Excel
 
-Podemos cargar un archivo .csv utilizando la función `read_excel()` contenida en el paquete `readxl`
+Para leer un archivo de Excel usamos `read_excel()` del paquete `readxl`. En **Files**, abre la carpeta **data** y después **_Bases** para localizar el archivo. En el script usamos la ruta desde la raíz del proyecto.
 
 ```{r}
 data <- readxl::read_excel("data/_Bases/datos_survey.xlsx")
 ```
 
-### Hojas de cálculo Google Sheets
+Busca `data` en **Environment**. Esta versión contiene errores de captura que revisaremos en el capítulo de limpieza.
 
-Podemos cargar una hoja de cálculo de Google Sheets utilizando el paquete `googlesheets4` y uuna serie de funciones:
+## Importación desde Google Sheets
 
+**Demostración del instructor.** Con el paquete `googlesheets4` podemos leer una hoja que varias personas actualizan, sin descargarla primero. Una hoja pública permite la lectura anónima. Para una hoja privada se necesita una cuenta con permiso de lectura.
 
 ```{r}
-# Instalar paquete antes de cargarlo por primera vez
-
-# install.packages("googlesheets4")
-
 library(googlesheets4)
+link_datos <- "https://docs.google.com/spreadsheets/d/1imkfNkdH_QkOtJ_pz6TwGeL0ybiwi9IkwZlVF6Gb-gs/edit?usp=sharing"
 ```
 
+El enlace identifica el documento y el argumento `sheet` elige la pestaña. Para reproducir la demostración en la consola con la hoja pública, ejecuta:
 
 ```{r, eval=FALSE}
-# Iniciar sesión en el correo gmail
-#gs4_auth("tucorreo@gmail.com")
+gs4_deauth()
+db <- read_sheet(ss = link_datos, sheet = "Datos")
+dbet <- read_sheet(ss = link_datos, sheet = "Datos etiquetados")
 ```
 
 ```{r, include=FALSE}
-readRenviron(".env")
-correogmail <- Sys.getenv("correogmail")
-gs4_auth(correogmail)
-rm(correogmail)
+local({
+  if (file.exists(".env")) readRenviron(".env")
+  correo <- Sys.getenv("correogmail")
+  if (!gs4_has_token()) {
+    gs4_deauth()
+    if (!interactive() && nzchar(correo)) {
+      tryCatch(gs4_auth(email = correo, cache = TRUE), error = function(e) gs4_deauth())
+    }
+  }
+})
 ```
 
+```{r, include=FALSE}
+datos_sheets <- tryCatch(
+  list(
+    dbet = read_sheet(ss = link_datos, sheet = "Datos etiquetados"),
+    db = read_sheet(ss = link_datos, sheet = "Datos")
+  ),
+  error = function(e) {
+    message("No se pudo importar Google Sheets: ", conditionMessage(e))
+    NULL
+  }
+)
+dbet <- datos_sheets$dbet
+db <- datos_sheets$db
+```
 
+La pestaña **Datos** proporciona la serie que se usará en los análisis estadísticos. El Excel proporciona los registros para la limpieza. Ambas fuentes pueden diferir en número de filas, participantes y tipos de datos. Si Sheets no está disponible, puedes completar la práctica con el Excel y el diccionario.
+
+## Exploración inicial
+
+Con `dim()` obtenemos primero el número de filas y luego el de columnas. Con `head()` consultamos las primeras filas.
 
 ```{r}
-# Link de la hoja de googlesheets
-link_datos <- "https://docs.google.com/spreadsheets/d/1imkfNkdH_QkOtJ_pz6TwGeL0ybiwi9IkwZlVF6Gb-gs/edit?usp=sharing"
-
-# Cargar hoja
-
-dbet <- read_sheet(
-  ss = link_datos, # Colocamos el link 
-  sheet = "Datos etiquetados"  # Nombre de la hoja que contiene los datos
-)
-
-db <- read_sheet(
-  ss = link_datos,
-  sheet = "Datos"  # Hoja con datos no etiquetados
-)
+dim(data)
+head(data)
 ```
 
-
-### Almacenar datos
-
-Previamente cargados los datos, podemos almacenarlos en un formato "amigable" para R y para nuestro uso. 
-
-Los formatos más frecuentes para uso de R son .RData y .rds; .rds almacena objetos individuales.
+Con `str()` revisamos los nombres y tipos de las variables. Busca `Age` y observa cómo se importó. `summary()` ofrece un resumen por columna que depende de su tipo.
 
 ```{r}
-saveRDS(
-  db, # Base de datos cargada desde googlesheets 
-  file = file.path("data", "_raw_RData", "base.rds") # Nota: el archivo se escribe con su extensión .rds
-) 
+str(data)
 ```
 
-Mientras tanto, RData lo podemos usar para guardar múltiples objetos en forma de lista.
+```{r, results='hide'}
+summary(data)
+```
+
+En RStudio, `View()` abre la tabla en una pestaña para recorrer sus filas y columnas.
+
+```{r, eval=FALSE}
+View(data)
+```
+
+## Almacenamiento de datos
+
+Después de importar podemos guardar los objetos para otra sesión. `saveRDS()` guarda un objeto y `readRDS()` lo recupera con el nombre que le asignemos. Aquí se escribe `base.rds` únicamente cuando se ha leído la serie de Google Sheets.
+
+```{r}
+dir.create(file.path("data", "_raw_RData"), recursive = TRUE, showWarnings = FALSE)
+
+if (!is.null(db)) {
+  saveRDS(
+    db, # Base de datos cargada desde Google Sheets
+    file = file.path("data", "_raw_RData", "base.rds")
+  )
+}
+```
+
+Con `save()` podemos guardar uno o varios objetos con sus nombres. Aquí guardamos un único objeto llamado `objetos`, una lista con el Excel, la pestaña etiquetada y el diccionario. Si falla la lectura de Sheets, la entrada de la pestaña etiquetada queda en `NULL`.
 
 ```{r}
 objetos <- list(
-  base = data, # Base de datos cargada desde excel
+  base = data, # Base de datos cargada desde Excel
   base_etiquetada = dbet,
-  diccionario = dict # Diccionario de la 
+  diccionario = dict # Diccionario de variables
 )
 
 save(
   objetos,
-  file = file.path("data", "_raw_RData", "Objetos.RData") # Nota: el archivo se escribe con su extensión .rds
+  file = file.path("data", "_raw_RData", "Objetos.RData")
 )
 ```
 
+En otra sesión, `load()` recupera la lista con su nombre original. Así comienza el capítulo de limpieza. Los capítulos de análisis leen el RDS generado desde Sheets.
 
-Una vez almacenado, podemos reutilizarlo en otros scripts, reiniciando la sesión al trabajar con ellos.
+```{r, eval=FALSE}
+load(file.path("data", "_raw_RData", "Objetos.RData"))
+db <- readRDS(file.path("data", "_raw_RData", "base.rds"))
+```
+
+## Ejercicio práctico (10 minutos)
+
+1. **Localiza e importa el Excel (2 min).** Desde **Files**, encuentra `datos_survey.xlsx` en `data/_Bases`. Ejecuta la línea con `read_excel()` y comprueba que aparece `data` en **Environment**.
+2. **Reconoce los registros (3 min).** Ejecuta `dim(data)` y anota cuántos registros y variables hay. Abre `View(data)` y localiza las columnas `ID` y `Age`.
+3. **Examina los tipos (2 min).** Vuelve al script y ejecuta `str(data)`. Busca `Age`. ¿R la reconoce como texto o como número?
+4. **Interpreta las columnas (3 min).** Importa el CSV con la instrucción de este capítulo y ejecuta `head(dict)`. Explica a otra persona qué representa `ID` y en qué unidad está expresada `Age`.
+
+**Resultado esperado.** En **Environment** tienes la base `data` y el diccionario `dict`. En el Excel incluido, `dim(data)` devuelve `r nrow(data)` filas y `r ncol(data)` columnas. El diccionario identifica `ID` como «Identificador» y `Age` como «Edad en años». En la estructura del Excel, `Age` aparece como texto. Esa diferencia entre el significado de una variable y su almacenamiento será el punto de partida para la limpieza.
 
 {{< pagebreak >}}

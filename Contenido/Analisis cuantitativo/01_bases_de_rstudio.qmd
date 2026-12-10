@@ -1,360 +1,281 @@
-# Bases de Rstudio
+# Primeros pasos con R y RStudio
 
-## Funciones
+## R y RStudio en investigación
 
-::: callout-warning
-Nota importante: R es sensible a mayúsculas y minúsculas, no será lo mismo para R "T.TEST" que no existe a "t.test".
-:::
+R es un lenguaje con el que podemos organizar respuestas de un cuestionario, calcular estadísticas y generar gráficos. RStudio reúne en una ventana las herramientas para escribir instrucciones, enviarlas a R y revisar sus resultados. Al principio cuesta recordar los nombres de las funciones y dónde cerrar un paréntesis. Trabajar en un **script**, un archivo de texto con las instrucciones en orden, permite corregir una línea y repetir el análisis.
 
-El flujo de análisis de datos en R se basa en gran medida sobre las funciones, ya sean propias o externas.
+## Un recorrido por RStudio
 
-Siempre que exista una frase específica inmediatamente antes de un paréntesis estaremos utilizando funciones. Por ejemplo:
+Abre el archivo del taller que termina en `.Rproj`. La carpeta que lo contiene es la **raíz del proyecto**. RStudio la toma como punto de partida para encontrar los archivos del taller.
 
-``` r
-# Función de eliminar objetos
-rm()
+| Panel o pestaña | Qué haremos allí |
+|---|---|
+| Source (editor) | Escribir y guardar el script. Aparece al abrir o crear un archivo. |
+| Console | Escribir una operación junto al símbolo `>` y ver el resultado al pulsar Enter. |
+| Environment | Ver los nombres y valores de los objetos creados durante la sesión. |
+| Files | Localizar el script guardado en la carpeta del proyecto. |
+| Plots | Ver el gráfico más reciente y volver a gráficos anteriores con las flechas. |
+| Help | Consultar la ayuda de una función. En su buscador puedes escribir `mean`. |
 
-# Función para calcular la media
-mean()
+## De la consola al script
+
+1. Haz clic en **Console**, escribe `5 + 3` y pulsa **Enter**. Aparece `[1] 8`. El resultado es 8. La marca `[1]` indica la posición del primer valor mostrado.
+2. Elige **File > New File > R Script**. En el editor escribe la misma operación. Pulsa **File > Save As…**, elige la carpeta del proyecto y guarda el archivo como `practica_dia1.R`. La terminación o *extensión* `.R` identifica el archivo como script de R.
+3. Deja el cursor en la línea y pulsa **Run** en el editor. Mira la consola para encontrar el resultado. Para ejecutar varias líneas, arrastra el ratón desde el inicio de la primera hasta el final de la última. Con el texto resaltado, pulsa **Run**.
+4. Guarda los cambios con **File > Save**. Puedes cerrar la pestaña y recuperar tu trabajo mediante **File > Open File…** o haciendo clic en el archivo en **Files**. Al abrirlo verás las instrucciones. Pulsa **Run** para ejecutarlas de nuevo.
+
+Como alternativa al botón **Run**, usa **Ctrl + Enter** en Windows o Linux y **Cmd + Enter** en macOS. Para guardar usa **Ctrl + S** o **Cmd + S**.
+
+## Operaciones aritméticas
+
+Prueba estas líneas en el editor. El signo `*` multiplica, `/` divide y `^` eleva a una potencia.
+
+```{r}
+5 + 3
+10 - 4
+6 * 2
+20 / 5
+2^3
 ```
 
-O funciones más específicas
+Antes de ejecutar las siguientes líneas, anticipa los resultados. R realiza la multiplicación antes de la suma. Los paréntesis permiten indicar qué calcular primero.
 
-``` r
-# Función para T de student
-t.test()
+```{r}
+2 + 3 * 4
+(2 + 3) * 4
+```
 
-# Función para anova
-aov()
+## Objetos y asignación
 
-# Función de poder para cálculo de tamaño de muestra
-power.t.test()
+`<-` guarda el valor de la derecha bajo el nombre de la izquierda. Ejecuta la primera línea y busca `edad` en **Environment**. Escribir su nombre permite consultar su valor en la consola.
 
-# Función para regresión lineal
-lm()
+```{r}
+edad <- 20
+edad
+edad + 1
+edad
+```
 
-# Función para regresión logística
-glm()
+La suma dio 21 y la última consulta sigue mostrando 20. Para conservar el resultado hay que asignarlo.
+
+```{r}
+edad <- edad + 1
+edad
+```
+
+## Tipos básicos de datos
+
+Una edad puede guardarse como número, una modalidad de estudio como texto entre comillas y una respuesta de sí o no como un valor lógico, `TRUE` o `FALSE`. Usamos `NA` cuando falta el dato, por ejemplo si alguien dejó una pregunta sin responder.
+
+```{r}
+edad <- 20
+modalidad <- "Presencial"
+acepto_participar <- TRUE
+edad_sin_respuesta <- NA
+```
+
+La modalidad es una variable **nominal** porque sus categorías carecen de orden. En R podemos almacenarla como texto o usar `factor()` para representarla mediante categorías. Es la misma variable estadística en ambos casos.
+
+```{r}
+modalidad <- factor("Presencial")
+modalidad
+```
+
+Una respuesta como «Nunca», «A veces» o «Siempre» es **ordinal**. Para representarla con un factor ordenado, indicamos sus categorías de menor a mayor frecuencia. La función `c()` reúne los tres nombres en ese orden.
+
+```{r}
+frecuencia <- factor("A veces", levels = c("Nunca", "A veces", "Siempre"),
+                     ordered = TRUE)
+frecuencia
+```
+
+## Vectores
+
+Podemos combinar varias calificaciones con `c()` y guardar el conjunto bajo un solo nombre. Cada posición del vector contiene una calificación.
+
+```{r}
+calificaciones <- c(85, 90, 75, 95, 80)
+calificaciones
+```
+
+Para corregir una calificación en este ejemplo, cambia el 75 por 70 en el editor y vuelve a ejecutar **las dos líneas**. Comprueba el tercer valor. Editar el archivo cambia el texto del script. Ejecutar la asignación actualiza el objeto.
+
+## Funciones y argumentos
+
+Una función realiza una operación. En `mean(calificaciones)`, el nombre de la función es `mean` y el argumento entre paréntesis indica sobre qué datos calcular la media. Para comparar los resultados, partimos de los cinco valores iniciales.
+
+```{r}
+calificaciones <- c(85, 90, 75, 95, 80)
+sum(calificaciones)      # Suma
+mean(calificaciones)     # Media
+median(calificaciones)   # Mediana
+length(calificaciones)   # Número de valores
+sd(calificaciones)       # Desviación estándar muestral
+summary(calificaciones)  # Resumen del vector
+```
+
+¿Qué ocurre si falta la tercera calificación? La coma separa los argumentos. Con `na.rm = TRUE` indicamos por nombre que la media se calcule con los valores disponibles. El valor predeterminado de ese argumento es `FALSE`.
+
+```{r}
+calificaciones <- c(85, 90, NA, 95, 80)
+mean(calificaciones)
+mean(calificaciones, na.rm = TRUE)
+calificaciones
+```
+
+La primera media devuelve `NA`. La segunda usa cuatro observaciones y devuelve 87.5. Al consultar el vector seguimos viendo la respuesta faltante en la tercera posición.
+
+Para dibujar un gráfico sencillo, `barplot()` representa cada valor mediante la altura de una barra. Ejecuta el ejemplo y localiza las cinco barras en **Plots**.
+
+```{r}
+calificaciones <- c(85, 90, 75, 95, 80)
+barplot(calificaciones)
 ```
 
 ## Paquetes
 
-Los paquetes en R son un conjunto de funciones "agrupadas" con un propósito similar. R tiene preinstalados algunos paquetes o podremos descargar paquetes adicionales para ampliar las posibilidades, lo cual es una de las ventajas de R sobre otros software.
+Un paquete reúne funciones que amplían lo que podemos hacer con R. **Instalar** guarda el paquete en el equipo. **Cargar** lo pone a disposición de la sesión actual. Estas instrucciones son de consulta para cuando necesites usar el paquete.
 
-Podemos cargar los paquetes del proyecto ejecutando el siguiente bloque de código:
+```{r, eval=FALSE}
+install.packages("ggplot2")  # Si falta en el equipo
+library(ggplot2)             # Al comenzar una sesión que lo necesite
+```
+
+Con `ggplot2::ggplot()` podemos llamar a una función concreta del paquete instalado. Los dos signos de dos puntos unen el nombre del paquete y el de la función.
+
+Para preparar el entorno del taller, abre el proyecto y ejecuta estas instrucciones en la consola. Si el entorno ya está preparado, continúa con el cuestionario. `source()` ejecuta un script guardado y `file.path()` construye su ruta desde la raíz del proyecto.
+
+```{r, eval=FALSE}
+source(file.path("data", "Scripts", "00_setup.R"))
+source(file.path("data", "Scripts", "05_scr_setup.R"))
+```
+
+El proyecto utiliza `pacman` para gestionar paquetes, `pak` para instalar paquetes desde GitHub y `QuartoHelpers` para incorporar el contenido que corresponde al sitio o al manual.
+
+## Marcos de datos
+
+Imagina que cinco participantes respondieron tres preguntas sobre su experiencia educativa. Estos **datos son ficticios**. En cada ítem, 1 significa «Nunca», 2 «Pocas veces», 3 «Muchas veces» y 4 «Siempre». Con `data.frame()` reunimos las columnas en una tabla.
 
 ```{r}
-source("/data/Scripts/00_setup.R") # Instalará "pacman" que es un gestor de paquetes que carga los paquetes o los instala automáticamente si no se encuentran instalados.
-source("/data/Scripts/05_scr_setup.R") # Instalará los paquetes que hacen falta para que el proyecto se ejecute sin problemas. 
+datos <- data.frame(
+  ID = c(1, 2, 3, 4, 5),
+  Item1 = c(4, 3, 2, 4, 3),
+  Item2 = c(3, 2, 1, 4, 3),
+  Item3 = c(4, 4, 2, 3, 3)
+)
 ```
 
-## Argumentos
+Aquí una observación es el registro de un participante y ocupa una fila. Cada columna contiene una variable. `ID` identifica a la persona y las demás columnas contienen sus respuestas. Los cuatro vectores tienen cinco posiciones para que cada fila reúna los datos de la misma persona. Cada columna tiene su propio tipo de dato, por lo que también podríamos registrar una modalidad como texto junto a las respuestas numéricas.
 
-Cada función tiene los llamados "argumentos" que es información que la función "nos solicita" para funcionar.
+Usa `head()` para ver las primeras filas, `str()` para revisar la estructura y `summary()` para obtener un resumen por columna. Busca la fila con ID 3 y comprueba su respuesta al segundo ítem.
 
-Por ejemplo, retomando el punto anterior. La función `install.packages()` sirve para instalar paquetes adicionales y recibe ciertos argumentos que de manera sencilla, es el nombre del paquete como texto (entre comillas). Por ejemplo:
-
-``` r
-install.packages("ggplot2")
+```{r}
+head(datos)
+str(datos)
+summary(datos)
 ```
 
-::: callout-note
-Tambien podemos instalar paquetes de forma gráfica con "botones" y barra de búsqueda en la pestaña "Tools -\> Install Packages..."
+En RStudio puedes abrir la tabla en otra pestaña con la siguiente instrucción. Escribe la V en mayúscula.
+
+```{r, eval=FALSE}
+View(datos)
+```
+
+## Acceso a columnas
+
+Con `datos$Item1` pedimos la columna `Item1` del marco de datos `datos`. Podemos pasar esa columna a una función igual que hicimos con el vector de calificaciones.
+
+```{r}
+datos$Item1
+mean(datos$Item1)
+```
+
+Aquí usamos la media para practicar la sintaxis. La interpretación estadística de una media calculada sobre los códigos de un ítem ordinal se discutirá más adelante.
+
+## Ejercicio integrador (10 minutos)
+
+1. Abre un script nuevo y guárdalo como `primer_analisis.R` en el proyecto.
+2. Crea el vector `calificaciones` con los valores 85, 90, 75, 95 y 80.
+3. Calcula la media, la mediana y la desviación estándar. Ejecuta las líneas y localiza cada resultado en la consola.
+4. Dibuja una barra por calificación. Comprueba en **Plots** cuál es la más baja.
+5. En la asignación inicial, cambia 75 por 100. Selecciona todas las instrucciones y pulsa **Run**. ¿Qué ocurrió con la media y con la tercera barra?
+6. Guarda, cierra y vuelve a abrir el script. Ejecútalo desde la primera línea para comprobar que reproduce el segundo resultado.
+
+::: {.callout-tip collapse="true"}
+### Solución para consultar al terminar
+
+```{r}
+calificaciones <- c(85, 90, 75, 95, 80)
+mean(calificaciones)
+median(calificaciones)
+sd(calificaciones)
+barplot(calificaciones)
+```
+
+La media inicial es 85. Al sustituir 75 por 100 y ejecutar de nuevo, pasa a 90 y la tercera barra se convierte en la más alta.
 :::
 
-Otro ejemplo del uso de argumentos es la función `ggplot()` que sirve para crear gráficos. La función `library()` nos sirve para cargar alguno de los paquetes que tenemos instalados, como ggplot2.
+## Errores frecuentes
 
-```{r}
-library(ggplot2)
-```
+| Qué observamos | Qué revisar |
+|---|---|
+| `Edad` da «objeto no encontrado» aunque creamos `edad`. | R distingue mayúsculas y minúsculas. Copia el nombre tal como aparece en la asignación. |
+| Al abrir el script, `mean(calificaciones)` indica que falta el objeto. | Revisa si existe la línea que crea el vector. Ejecútala antes del cálculo. Abrir el archivo solo muestra su contenido. |
+| Aparece `+` al comienzo de la siguiente línea de la consola. | R espera que completes la instrucción. Busca un paréntesis o una comilla sin cerrar. Pulsa **Esc** para volver a `>`, corrige la línea en el editor y ejecútala entera. |
+| `meen(calificaciones)` da «no se pudo encontrar la función». | Comprueba la ortografía. El nombre correcto es `mean`. |
+| R no encuentra `ggplot()` aunque el paquete está instalado. | Carga `library(ggplot2)` en esa sesión o usa `ggplot2::ggplot()`. |
+| `modalidad <- Presencial` da «objeto no encontrado». | R busca un objeto llamado `Presencial`. Para guardar texto escribe `modalidad <- "Presencial"`. |
 
-Por otra parte, la función "args" nos permite saber los argumentos de una función, por ejemplo los argumentos de la función "ggplot" incluida en el paquete "ggplot2"
-
-```{r}
-args(ggplot)
-```
-
-La salida de la consola nos menciona que es una función con los siguientes argumentos:
-
-- `data`: La base de datos que se usará.
-- `mapping`: El "mapeo" que habitualmente se coloca en otra función anidada (Una función dentro de otra función)
-- `...`: Un argumento muy importante en la programación estadística pero poco usado para los fines prácticos, su nombre es "dot-dot-dot".
-- `environment`: El ambiente de trabajo en el que se encuentran los datos que manipularemos, habitualmente no es necesario especificar esto.
-
-Se puede notar que en la salida de la consola algunos argumentos ya tienen datos asignados, por ejemplo `data = NULL`, estos son argumentos llamados por **"default"** o de manera predeterminada por las personas que programaron la función, por eso no es frecuente que escribamos algunos argumentos como `environment`, también podemos ver que los argumentos están separados por una coma ",", esto es importante para especificarle a la función cuándo hemos terminado de "hablar con la función" sobre un argumento.
-
-Ahora veremos porqué a veces se pueden especificar los argumentos de las funciones y a veces no. Por ejemplo, existe una función para generar datos aleatorios, generaremos 50 observaciones aleatorias con una media y una desviación estandar, la función `rnorm`.
-
-```{r}
-# Una función para crear semillas de reproducibilidad que veremos más adelante
-set.seed(1234)
-```
-
-```{r}
-set.seed(1234);rnorm(n = 50, # El argumento llamado "n" nos solicita cuántas observaciones o tamaño de población queremos
-                     mean = 25, # El argumento "mean" (argumento, no la función media) nos indica la media de la muestra que queremos generar
-                     sd = 1) # El argumento "sd" nos solicita la desviación estándar
-```
-
-Habitualmente escribiremos las funciones "seguidas" en un único renglón de la siguiente manera:
-
-```{r}
-set.seed(1234); rnorm(n = 50, mean = 25, sd = 1)
-```
-
-R tiene una característica que usaremos con mucha frecuencia, la cual es la posición predeterminada de los argumentos. Esto quiere decir que no siempre es necesario especificar el nombre de los argumentos "n =", sino que los valores se asignan de acuerdo con su posición. Por ejemplo:
-
-```{r}
-set.seed(1234);rnorm(50, # El argumento llamado "n" nos solicita cuántas observaciones o tamaño de población queremos
-                     25, # El argumento "mean" (argumento, no la función media) nos indica la media de la muestra que queremos generar
-                     1) # El argumento "sd" nos solicita la desviación estándar
-```
-
-No siempre nos sabremos la posición o el orden de los argumentos, por lo que si es de buena práctica especificarlos.
-
-Es importante mencionar que **los argumentos cambian de acuerdo con las funciones**.
-
-## Operadores
-
-### Asignación
-
-- `\<-` Asignación
-
-Se puede almacenar información en un "objeto" creado con el operador de asignación. Crearemos un objeto que no existe en R, por ejemplo un objeto llamado "letra_a":
-
-Primero comprobamos que no existe
+**Error deliberado.** Al ejecutar esta línea por sí sola en una sesión nueva, R indica que falta el objeto. Identifica el nombre en el mensaje. ¿Qué línea tendrías que ejecutar primero si quisieras consultarlo?
 
 ```{r, error=TRUE}
-# Nota, la función exists devuelve TRUE si el objeto existe y FALSE si el objeto no existe
-exists("letra_a")
-
-
 letra_a
 ```
 
-Ahora asignaremos un valor de caracter al objeto creado llamado `letra_a`. El operador "\<-" crea el objeto de la izquierda dándole el valor de la derecha
+## Material complementario
+
+### Objetos y argumentos
+
+`exists()` comprueba si existe un nombre e `is.vector()` permite comprobar un vector sencillo. `rm()` elimina el objeto indicado de la sesión.
 
 ```{r}
 letra_a <- "a"
-
-letra_a
+exists("letra_a")
+is.vector(letra_a)
+rm(letra_a)
 ```
+
+`args()` muestra los argumentos de una función. En la ayuda de algunas funciones verás `...`, que permite recibir argumentos adicionales. En `rnorm()`, los tres primeros argumentos indican la cantidad de números aleatorios, la media y la desviación estándar de la distribución normal que se simula. Se pueden especificar por nombre o por posición. Con la misma semilla, `set.seed()` permite repetir la secuencia.
 
 ```{r}
-rm(letra_a) # Eliminamos el objeto
+args(rnorm)
+set.seed(1234)
+rnorm(n = 5, mean = 25, sd = 1)
+set.seed(1234)
+rnorm(5, 25, 1)
 ```
 
-### Vectores
+### Funciones anidadas y operadores pipe
 
-Ahora crearemos un vector numérico utilizando la función "c"
-
-La función "c" sirve para combinar valores, a esto lo llamamos un "vector". Podemos almacenar ese vector en un objeto.
-
-```{r, eval=FALSE}
-vectornum <- c(1,2,3,4,5)
-```
-
-A "vectornum" se le asignan diferentes valores. Ahora que "vectornum" tiene almacenada información se convierte en un "objeto"
-
-Primero comprobamos que el objeto no existe (Solo para ejemplificar, no se debe hacer esto cada vez que se crea un objeto)
-
-```{r, error=TRUE}
-vectornum
-```
-
-Se puede imprimir en la consola la información de un vector sin crearlo, pero esto no es de utilidad, por eso en R lo práctico es crear objetos para utilizarlos.
-
-Aquí podemos ver que si hacemos el vector en la consola se imprime la información pero no se almacena.
+Una función anidada usa el resultado de otra. En la primera línea se calcula la media y después se redondea con `round()`. El pipe nativo `|>` permite leer los pasos de izquierda a derecha. Por defecto pasa el resultado al primer argumento. El marcador `_` permite indicar otro argumento por nombre. El pipe `%>%` de **magrittr** utiliza el punto como marcador.
 
 ```{r}
-c(1,2,3,4,5) # Sin almacenar el vector
-```
-
-```{r, error=TRUE}
-vectornum
-```
-
-Ahora crearemos el vector
-
-```{r}
-
-vectornum <- c(1,2,3,4,5) # Almacenando el vector. La parte izquierda se convierte en una forma resumida de la parte derecha.
-
-vectornum # Llamando al objeto "vectornum" para ver la información que contiene
-
-is.vector("vectornum") # Al igual que la función "exists" la función "is.vector" devuelve TRUE si el objeto que se prueba es un vector y FALSE si no lo es
-```
-
-### Data frames (Bases de datos creadas en R)
-
-Se pueden combinar diferentes objetos de tipo vector para hacer dataframes (bases de datos), por ejemplo:
-
-```{r}
-# un vector llamado "SubjectID"
-SubjectID <- c(1,2,3,4,5,1,2,3,4,5,1,2,3,4,5)
-
-# Un vector llamado "Sex"
-Sex <-c("male","female","female","male","male","male","female","female","male","male","male","female","female","male","male")
-
-# Un vector llamado "Measures"
-Measures <- c("T1","T1","T1","T1","T1","T2","T2","T2","T2","T2","T3","T3","T3","T3","T3")
-
-# Un vector llamado "Response"
-Response<-c(40.1,39.5,38.2,41.0,42.1,70.3,65.2,65.9,71.3,72.5,50.3,51.2,48.6,51.3,47.2)
-
-# Un data frame llamado "Long"
-Long <- data.frame(SubjectID,Sex,Measures,Response)
-```
-
-La diferencia está en la función que se usa para crear el objeto. Se usa "c" para crear vectores y "data.frame" para crear bases de datos.
-
-### Subconjunto
-
-- "\$" Utiliza el signo de "pesos" para acceder al objeto original contenido en un conjunto de objetos.
-
-Es decir, tenemos un objeto con múltiples objetos en el. El operador subconjunto nos permite "sacarlos", verlos y utilizarlos individualmente.
-
-```{r}
-Long$Response # Aquí accedemos al subconjunto "Response" dentro del objeto "Long"
-```
-
-### Pipe
-
-- `|>` Nativo de R, introducido en R 4.1.0 (Mayo 2021).
-  - No requiere dependencias.
-  - Menos flexible, sensible en algunos casos.
-  - No es útil en análisis que requieren R\<4.1.0
-  - Placeholder: `_`
-- `%>%` Introducido en el paquete `magrittr` (2014).
-  - Más flexible
-  - Placeholder `.`
-  - Requiere dependencias (`magrittr`)
-
-El operador pipe es uno de los más útiles, ya que nos permite evaluar una función o serie de funciones de izquierda a derecha sin tener que almacenar o crear objetos en cada paso.
-
-Por ejemplo, si queremos hacer una tabla de una base de datos y presentarla en R, usualmente tendríamos que hacer un flujo similar al siguiente:
-
-```{r}
-library(table1)
-library(car)
-library(flextable)
-
-data("mtcars")
-
-head(mtcars)
-```
-
-```{r}
-data2 <- subset(mtcars, cyl == 4)
-
-tabla <- table1(~. | factor(gear), data = data2)
-
-tabla_pre <- t1flex(tabla)
-
-set_table_properties(tabla_pre, layout = "autofit")
-```
-
-Con el operador pipe simplificamos el flujo sin tener que crear un objeto cada que hacemos una modificación y sin tener que especificar explícitamente el objeto "base" que en este caso es "data2".
-
-```{r}
-data2 |> 
-  subset(cyl == 4) |>
-  table1(~.| factor(gear), data = _) |> 
-  t1flex() |>
-  set_table_properties(layout = "autofit")
-```
-
-```{r}
+valores <- c(3, 4, 4)
+round(mean(valores), digits = 1)
+valores |> mean() |> round(digits = 1)
+1 |> round(x = mean(valores), digits = _)
 library(magrittr)
-data2 %>%
-  subset(cyl == 4) %>%
-  table1(~.| factor(gear), data = .) %>% 
-  t1flex() %>%
-  set_table_properties(layout = "autofit")
+1 %>% round(x = mean(valores), digits = .)
 ```
 
-## Notas útiles
+### Directorios y nombres de archivos
 
-En a lo largo de los archivos encontraremos una función bastante frecuente llamada `file.path()` la cual sirve para declarar la "ruta" de un archivo.
-
-### Directorios de trabajo
-
-Un punto final a considerar son los directorios de trabajo. Para fines prácticos introducimos dos términos para hacer alusión a los directorios: Absolutos y relativos.
-
-Un directorio absoluto se refiere al "directorio completo" dentro del sistema operativo. En Windows esto lo vemos al abrir el explorador de archivos y dar click en la barra de direcciones. Podemos ver una ruta como:
-
-`C:\Usuarios\Escritorio\Carpeta de trabajo\Protocolo\`
-
-La ruta absoluta nos dice la dirección real y exacta de una carpeta o un archivo dentro de nuestro disco duro.
-
-En Linux o Mac esto aparece de otra forma similar a:
-
-`/home/usuarios/escritorio/Carpeta de trabajo/Protocolo/`
-
-Aquí no aparece la letra de unidad "C" y las diagonales cambian de sentido.
-
-Usar rutas absolutas podría parecer lo ideal, son más específicas y detalladas, y no parece haber margen de error. Sin embargo, usar rutas relativas en producción, investigación y redacción puede llegar a ser conflictivo, poco intuitivo y doloroso.
-
-Por ejemplo, cómo podemos especificar a R qué vamos a usar la base de datos "Base tesis".
-
-```         
-Usuarios/
-└── Yo/
-    └── Escritorio/
-        └── Maestria/
-            └── Protocolo/
-                └── Analisis/
-                    └── Datos/
-                        └── Bases/
-                            └── Base tesis.xlsx
-```
-
-Quedaría como:
-
-`/Usuarios/Yo/Escritorio/Maestria/Protocolo/Analisis/Datos/Bases/Base tesis.xlsx`
-
-Lo que quedaría bastante tedioso reproducir. Además, si queremos compartir el script de análisis automáticamente dejaría de ser reproducible a menos que la persona que desea replicar coloque el archivo exactamente en la ruta señalada. Aun así, nos encontramos con otro riesgo: el sistema operativo. Si compartimos entre Windows y Mac dejaría de ser fácil de compartir. Incluso si no queremos compartirlo con alguien más, en cambio, queremos pasar el análisis de nuestra computadora a una USB, o a RStudio cloud (Posit cloud), este trabaja con directorios basados en Linux, además, las rutas absolutas no existen, ya que se trabaja en proyectos y se utilizan rutas relativas.
-
-En este contexto se vuelven relevantes las rutas relativas, las cuales no "existen" de forma pura, sino que se infieren a partir de dónde se hace la petición (de ahí el nombre relativo).
-
-Para esto será de utilidad la creación de proyectos que no es más que una carpeta. Al crear un proyecto el directorio de trabajo se establece en esa carpeta, por lo que las rutas relativas se infieren a partir de la misma. Por ejemplo, si creamos un proyecto dentro de la carpeta "Protocolo", el directorio de trabajo se establecerá en la carpeta "Protocolo", entonces retomando el ejemplo anterior, la ruta de la base de datos "Base tesis" quedaría como:
-
-`Analisis/Datos/Bases/Base tesis.xlsx`
-
-o
-
-`./Analisis/Datos/Bases/Base tesis.xlsx`
-
-Siendo `./` el punto de partida del directorio.
-
-Sin el "rastreo" a partir de la unidad (C:/, D:/, etc.), lo que es mucho más fácil de escribir, compartir y reproducir. En otras palabras eliminamos `/Usuarios/Yo/Escritorio/Maestria/Protocolo/` y dejamos solo la parte relevante a partir del proyecto. Si nosotros compartimos el proyecto en una carpeta comprimida, o lo subimos a Posit Cloud/Git/GitHub, la persona que lo reciba solo tendrá que descomprimirlo o clonarlo y el proyecto se abrirá con las rutas relativas funcionando sin necesidad de modificar nada.
-
-Para facilitar la reproducibilidad y evitar incluso el "dolor de cabeza" de cambiar diagonales "/" por diagonales invertidas "" en los scripts de R, podemos usar una función llamada `file.path()` que completa la ruta de acuerdo como le indiquemos.
+Una ruta absoluta comienza en la raíz del sistema de archivos o en una unidad. Una ruta relativa describe el recorrido desde una carpeta de partida. En el proyecto, `data/Scripts/00_setup.R` indica que hay que entrar en **data**, luego en **Scripts** y localizar allí el archivo. Al compartir la carpeta del proyecto podemos conservar ese recorrido.
 
 ```{r}
-file.path("Directorio", "Subdirectorio", "Archivo.xlsx")
+file.path("data", "Scripts", "00_setup.R")
 ```
 
-Por ejemplo, para la ruta `./Analisis/Datos/Bases/Base tesis.xlsx` obviamos el ".", quedaría similar a...
-
-```{r}
-file.path("Analisis", "Datos", "Bases", "Base tesis.xlsx")
-```
-
-::: callout-tip
-Un punto de buena práctica es evitar los espacios al crear los directorios y guardar archivos, sugiriendo métodos como snake case, camel case o kebab case.
-
-snake case: `Base_tesis.xlsx`
-
-camel case: `BaseTesis.xlsx`
-
-kebab case: `Base-Tesis.xlsx`
-
-Este repositorio utilizará principalmente snake case por preferencia personal.
-
-```{r}
-file.path("Analisis", "Datos", "Bases", "Base_tesis.xlsx")
-```
-:::
+Usar nombres como `primer_analisis.R` facilita escribir las rutas. Esta convención, llamada *snake case*, separa las palabras con guiones bajos.
 
 {{< pagebreak >}}
