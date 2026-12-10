@@ -4,12 +4,12 @@ Habitualmente las bases de datos utilizadas son llenadas a mano en excel o Googl
 
 ```{r}
 load(file.path("data", "_raw_RData", "Objetos.RData"))
-db <- objetos$base
+db <- objetos$base # Cargamos la base de datos y le colocamos el nombre al objeto como "db"
 ```
 
 ## Verificación con R Base
 
-La mayor parte de las comprobaciones se pueden realizar con R base a excepción de los números mal codificados.
+La mayor parte de las comprobaciones se pueden realizar con R base (sin instalar paquetes adicionales) a excepción de los números mal codificados.
 
 ```{r}
 summary(db)

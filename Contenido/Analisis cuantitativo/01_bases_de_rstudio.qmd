@@ -41,6 +41,13 @@ glm()
 
 Los paquetes en R son un conjunto de funciones "agrupadas" con un propósito similar. R tiene preinstalados algunos paquetes o podremos descargar paquetes adicionales para ampliar las posibilidades, lo cual es una de las ventajas de R sobre otros software.
 
+Podemos cargar los paquetes del proyecto ejecutando el siguiente bloque de código:
+
+```{r}
+source("/data/Scripts/00_setup.R") # Instalará "pacman" que es un gestor de paquetes que carga los paquetes o los instala automáticamente si no se encuentran instalados.
+source("/data/Scripts/05_scr_setup.R") # Instalará los paquetes que hacen falta para que el proyecto se ejecute sin problemas. 
+```
+
 ## Argumentos
 
 Cada función tiene los llamados "argumentos" que es información que la función "nos solicita" para funcionar.
