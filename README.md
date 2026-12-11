@@ -1,6 +1,6 @@
 # Material complementario del Taller de análisis de datos con R aplicado a la investigación
 
-Este repositorio reúne el material del taller de la Universidad Autónoma de San Luis Potosí (UASLP). Los ejemplos cubren la importación y depuración de bases, el análisis de cuestionarios, las pruebas estadísticas y la confiabilidad de instrumentos.
+Este repositorio reúne el material del taller de la Universidad Autónoma de San Luis Potosí (UASLP). Los seis capítulos acompañan dos sesiones de dos horas orientadas a la investigación educativa y al análisis de instrumentos. En la primera sesión se crea un script en RStudio. En la segunda se practica la importación y limpieza de datos, se elaboran tablas generales y estratificadas con `table1()` y un gráfico de barras con `ggplot2`, y se estima la consistencia interna de EMO y Pre_STAT. La comparación de medias es una demostración del instructor. Los procedimientos adicionales de cada capítulo quedan para consulta posterior.
 
 Consulta el [temario vigente](Contenido/Contenidos.qmd).
 
@@ -28,8 +28,8 @@ El primer script prepara `pacman`, `pak` y `QuartoHelpers`. El segundo instala l
 El capítulo **Bases de datos** importa el CSV y el Excel incluidos. Si cuentas con acceso a la hoja de Google Sheets, puedes autenticarte en R con `googlesheets4::gs4_auth()` y ejecutar la importación indicada en el capítulo. Los archivos que generan los capítulos se guardan en `data/_raw_RData/`:
 
 - `Objetos.RData` contiene el Excel original, el diccionario CSV y, si se pudo importar, la hoja «Datos etiquetados». El capítulo de limpieza usa el Excel.
-- `base_corregida.rds` se genera al ejecutar la limpieza del Excel.
-- `base.rds` se genera con la hoja «Datos». Las pruebas básicas de la encuesta y los ejemplos de confiabilidad usan esa serie. Los ejemplos de pruebas pareadas usan el conjunto `sleep` de R.
+- `base_corregida.rds` contiene las correcciones realizadas sobre una copia del Excel.
+- `base.rds` se genera con la hoja «Datos». Se usa en estadística descriptiva, confiabilidad y algunos ejemplos complementarios de pruebas estadísticas. La demostración principal de comparación entre grupos utiliza puntuaciones ficticias. Las pruebas pareadas complementarias utilizan el conjunto `sleep` de R.
 
 ## Generar el sitio y el manual
 

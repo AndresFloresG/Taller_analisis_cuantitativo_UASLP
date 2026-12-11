@@ -9,8 +9,9 @@ book:
     - Contenido/Analisis cuantitativo/01_bases_de_rstudio.qmd
     - Contenido/Analisis cuantitativo/02_bases_de_datos.qmd
     - Contenido/Analisis cuantitativo/03_limpieza_de_base.qmd
-    - Contenido/Analisis cuantitativo/04_pruebas_basicas.qmd
-    - Contenido/Analisis cuantitativo/05_confiabilidad.qmd
+    - Contenido/Analisis cuantitativo/04_estadistica_descriptiva.qmd
+    - Contenido/Analisis cuantitativo/05_pruebas_basicas.qmd
+    - Contenido/Analisis cuantitativo/06_confiabilidad.qmd
 
 format:
   docx: 
