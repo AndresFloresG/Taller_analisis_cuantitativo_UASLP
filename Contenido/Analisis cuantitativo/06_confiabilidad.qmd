@@ -1,0 +1,192 @@
+# Confiabilidad y consistencia interna
+
+## ¿Qué ítems tiene sentido reunir?
+
+Un **constructo** es una característica que queremos representar, como la orientación hacia la estadística. Una **dimensión** es una faceta de ese constructo. Un **ítem** es una pregunta o un enunciado individual. Las **categorías de respuesta** son las opciones que puede elegir el participante y la **codificación** establece cómo se registran esas opciones en la base.
+
+Un cuestionario puede incluir preguntas sobre malestar emocional y sobre actitudes hacia una asignatura. Antes de estimar la **consistencia interna**, identifica qué conjunto de ítems se diseñó para representar una misma dimensión. La consistencia interna examina en qué medida sus respuestas covarían: ¿quienes dan respuestas altas a un ítem tienden a responder en el mismo sentido a los demás?
+
+## ¿Qué nos dice el alfa de Cronbach?
+
+El alfa resume esa covariación y se utiliza para estimar la confiabilidad de las puntuaciones que se obtendrían al combinar los ítems. Depende de cuántos ítems se incluyen, de sus correlaciones, de la variabilidad de las respuestas, de la muestra, de la dirección de los códigos y de la estructura dimensional.
+
+Para interpretar el alfa como confiabilidad hay que considerar el modelo de medición. La **equivalencia tau esencial** supone que los ítems contribuyen por igual al componente verdadero común, aunque puedan diferir en su nivel medio. También se supone que sus errores no están correlacionados. Dos preguntas casi idénticas pueden compartir algo más que el constructo y elevar el coeficiente.
+
+La validez exige evidencia que respalde la interpretación y el uso propuestos. Un alfa alto, por sí solo, no establece validez ni demuestra una sola dimensión. Un resultado bajo invita a revisar el contenido, los códigos y la muestra. Su interpretación depende del uso previsto y no hay un umbral universal de aprobación.
+
+## Preparar la base
+
+Usaremos la serie de Google Sheets guardada durante la importación. El Excel del ejercicio de limpieza se conserva por separado. Trabajaremos con copias de las columnas que necesitamos.
+
+```{r}
+library(dplyr)
+library(psych)
+db <- readRDS(file.path("data", "_raw_RData", "base.rds"))
+```
+
+## Ejemplo guiado: cinco ítems de EMO
+
+Según el diccionario, los cinco enunciados se refieren al **aislamiento preventivo**. Los reunimos para explorar, con fines didácticos, respuestas relacionadas con malestar emocional.
+
+| Ítem | Contenido durante el aislamiento preventivo |
+|---|---|
+| EMO1 | Nerviosismo o inquietud sin razón |
+| EMO2 | Irritabilidad |
+| EMO3 | Tristeza o desánimo |
+| EMO4 | Facilidad para asustarse |
+| EMO5 | Dificultad para pensar claramente |
+
+### Seleccionar y revisar
+
+`select()` conserva columnas y, dentro de esta función, `EMO1:EMO5` selecciona desde la primera hasta la última, incluidas las intermedias. Comprueba los cinco nombres en la salida de `str()`. Lee cada tabla de frecuencias: ¿qué códigos aparecen y cuántas respuestas hay en cada categoría?
+
+```{r}
+emo_items <- select(db, EMO1:EMO5)
+str(emo_items)
+lapply(emo_items, table, useNA = "always")
+```
+
+Los cinco ítems son numéricos y en cada uno aparecen los códigos 1, 2, 3 y 4. Hay variación en todas las columnas. Los enunciados apuntan hacia el malestar. Para esta demostración conservamos los códigos en su dirección original y suponemos una dirección común. El diccionario describe los enunciados, pero no consigna las etiquetas verbales ni confirma qué extremo corresponde a mayor malestar. Las frecuencias documentan lo observado en esta muestra.
+
+```{r}
+n_emo_inicial <- nrow(emo_items)
+emo_items <- na.omit(emo_items)
+c(disponibles = n_emo_inicial, completos = nrow(emo_items))
+```
+
+Para la práctica usamos **casos completos**: una persona entra en el cálculo si respondió todos los ítems seleccionados. Es una decisión didáctica. En otra investigación habría que examinar cuántas personas quedan fuera y por qué faltan sus respuestas.
+
+### Calcular y leer el coeficiente
+
+```{r, warning=TRUE, message=TRUE}
+alpha_emo <- psych::alpha(emo_items, check.keys = FALSE)
+alpha_emo$total$raw_alpha
+```
+
+El primer argumento contiene los cinco ítems. Con `check.keys = FALSE` conservamos la dirección que decidimos antes del análisis. La asignación guarda el resultado completo en `alpha_emo`. Con `$total$raw_alpha` consultamos el alfa calculado con las covarianzas de los ítems en sus unidades originales.
+
+**Qué observar.** El alfa negativo corresponde a una covarianza promedio negativa entre los ítems. La advertencia de `psych` señala EMO1 y EMO4 por su relación con el primer componente principal. Esa observación estadística no establece una clave de inversión. También aparece un aviso de `NaN` en un cálculo auxiliar de raíz cuadrada. El coeficiente solicitado sí está disponible. Conserva los cinco ítems y revisa el resultado junto con su contenido.
+
+## Dirección de los ítems e inversión
+
+Distingue cuatro elementos: lo que dice el enunciado, el orden de las respuestas, el código asociado a cada respuesta y el sentido que se quiere interpretar. Si más acuerdo implica un código mayor, estar de acuerdo con «Me gusta la estadística» tiene un sentido distinto de estar de acuerdo con «No me concentro al resolver problemas de estadística».
+
+Para códigos enteros consecutivos, la correspondencia inversa se obtiene como **mínimo de la escala + máximo de la escala − código original**. En un ejemplo hipotético de 1 a 5, los límites suman 6. Comprueba que los extremos intercambian lugar y el centro queda igual.
+
+```{r}
+respuesta <- c(1, 2, 3, 4, 5)
+data.frame(original = respuesta, invertido = 6 - respuesta)
+```
+
+## Práctica con Pre_STAT
+
+Queremos explorar una **orientación favorable hacia la estadística** antes de una actividad educativa. Lee los ítems antes de mirar sus correlaciones.
+
+| Variable | Enunciado del diccionario | Sentido aparente para este ejercicio |
+|---|---|---|
+| Pre_STAT1 | Me gusta la estadística (antes) | Favorable |
+| Pre_STAT2 | No me concentro al resolver problemas de estadística (antes) | Desfavorable |
+| Pre_STAT3 | No entiendo mucho la estadística por mi forma de pensar (antes) | Desfavorable |
+| Pre_STAT4 | Uso la estadística en la vida cotidiana (antes) | Favorable |
+
+```{r}
+pre_stat_items <- select(db, Pre_STAT1:Pre_STAT4)
+str(pre_stat_items)
+lapply(pre_stat_items, table, useNA = "always")
+```
+
+**Convención del ejercicio.** Supongamos para los cuatro ítems una escala de acuerdo de 1 a 5, con mayor acuerdo a mayor código. Las respuestas numéricas observadas son compatibles con esa convención, pero el diccionario no establece la dirección ni la clave oficial. Bajo este supuesto invertimos solo los ítems 2 y 3 para que sus códigos altos representen la dirección favorable. Para aplicar esta regla fuera del ejercicio se necesita el formulario con las opciones originales y su clave.
+
+```{r}
+pre_stat_corregido <- pre_stat_items
+pre_stat_corregido$Pre_STAT2 <- 6 - pre_stat_items$Pre_STAT2
+pre_stat_corregido$Pre_STAT3 <- 6 - pre_stat_items$Pre_STAT3
+
+table(pre_stat_items$Pre_STAT2, pre_stat_corregido$Pre_STAT2)
+table(pre_stat_items$Pre_STAT3, pre_stat_corregido$Pre_STAT3)
+```
+
+En estas tablas las filas son los códigos originales y las columnas los invertidos. Las frecuencias deben aparecer en las correspondencias 1→5, 2→4, 3→3, 4→2 y 5→1.
+
+```{r}
+n_pre_inicial <- nrow(pre_stat_corregido)
+pre_stat_corregido <- na.omit(pre_stat_corregido)
+c(disponibles = n_pre_inicial, completos = nrow(pre_stat_corregido))
+```
+
+```{r, warning=TRUE, message=TRUE}
+alpha_pre_stat <- psych::alpha(pre_stat_corregido, check.keys = FALSE)
+alpha_pre_stat$total$raw_alpha
+```
+
+Con la convención elegida, el coeficiente queda cerca de cero. El aviso sobre Pre_STAT1 indica su relación negativa con el primer componente principal. No justifica otra inversión. La dirección se fijó por el significado propuesto para los enunciados.
+
+## Actividad presencial y redacción
+
+| Tiempo | Instrucción y punto de comprobación |
+|---|---|
+| 3 min | Selecciona EMO y revisa las frecuencias. ¿Por qué reunir estos cinco ítems? Comprueba los 100 casos completos. |
+| 4 min | Ejecuta `psych::alpha()`, localiza `raw_alpha` y lee el aviso. Explica qué indica el signo del coeficiente. |
+| 5 min | Revisa los cuatro enunciados de Pre_STAT. Explica el supuesto que permite invertir los ítems 2 y 3 y verifica la correspondencia en ambas tablas. |
+| 3 min | Calcula el alfa de Pre_STAT con los casos completos. Compara tu resultado con la redacción de abajo. |
+| 5 min adicionales | Redacta dos frases que identifiquen los ítems, participantes, codificación y coeficiente. ¿Qué evidencia faltaría para sostener que se mide el constructo propuesto? |
+
+**Ejemplo EMO.** En los `r nrow(emo_items)` registros completos de `r n_emo_inicial` disponibles, el alfa de Cronbach para los cinco ítems de malestar emocional, conservando la dirección original de sus códigos, fue **`r sprintf("%.3f", alpha_emo$total$raw_alpha)`**. La covariación observada en esta muestra cuestiona su combinación bajo la convención de dirección común.
+
+**Ejemplo Pre_STAT.** Para los cuatro ítems de orientación hacia la estadística se analizaron `r nrow(pre_stat_corregido)` registros completos de `r n_pre_inicial` disponibles. Bajo la convención didáctica de acuerdo creciente de 1 a 5, se invirtieron Pre_STAT2 y Pre_STAT3. El alfa de Cronbach fue **`r sprintf("%.3f", alpha_pre_stat$total$raw_alpha)`**. La covariación conjunta fue muy débil con esta codificación y esta muestra. Antes de interpretar una puntuación harían falta la clave del instrumento, una justificación de su estructura y reglas para las respuestas faltantes.
+
+## Otros procedimientos psicométricos
+
+- **Correlación ítem-total corregida.** En `psych::alpha()`, `r.drop` relaciona el ítem con la puntuación formada por los demás. Un valor bajo invita a revisar su contenido, dirección y pertenencia a la dimensión.
+- **Alfa al eliminar un ítem.** Estima cómo cambiaría el coeficiente si se excluyera ese ítem. Una subida puede acompañarse de una pérdida de contenido importante para el constructo.
+- **Alfa ordinal.** El alfa estandarizado convencional utiliza correlaciones de Pearson entre respuestas observadas. El ordinal utiliza correlaciones policóricas y se refiere a las respuestas continuas latentes que el modelo postula tras las categorías. Requiere supuestos adicionales sobre umbrales y distribuciones latentes. La interpretación depende del modelo.
+- **Omega de McDonald.** Se apoya en un modelo factorial que permite contribuciones distintas de los ítems. Omega total considera la contribución de todos los factores comunes. En un modelo jerárquico, omega jerárquico aísla la contribución del factor general. Para interpretar cualquiera de ellos hay que justificar la estructura del modelo.
+
+## Material complementario de consulta
+
+Estos ejemplos quedan fuera de la práctica y no se ejecutan al generar el manual. Para preparar un factor ordinal, comprueba primero que los niveles propuestos cubran todas las respuestas presentes. Este ejemplo conserva el orden de GOAL utilizado en el capítulo de limpieza y comprueba que se mantengan los faltantes originales.
+
+```{r, eval=FALSE}
+niveles_goal <- c("Strongly disagree", "Disagree", "Undecided", "Agree", "Strongly agree")
+stopifnot(all(na.omit(db$GOAL1) %in% niveles_goal))
+goal1_ordenado <- factor(db$GOAL1, levels = niveles_goal, ordered = TRUE)
+stopifnot(identical(is.na(goal1_ordenado), is.na(db$GOAL1)))
+```
+
+Las dos salidas siguientes permiten consultar los diagnósticos de ítems del ejemplo guiado.
+
+```{r, eval=FALSE}
+alpha_emo$item.stats$r.drop
+alpha_emo$alpha.drop$raw_alpha
+```
+
+Para ilustrar los procedimientos factoriales usamos los mismos casos completos de EMO. La matriz policórica requiere categorías ordenadas, suficientes respuestas por categoría y un modelo de umbrales adecuado. Los resultados de la práctica dejan abierta la pertinencia de un factor común. El siguiente código muestra la sintaxis para examinar esa hipótesis.
+
+```{r, eval=FALSE}
+cor_emo_poly <- psych::polychoric(emo_items)$rho
+n_emo <- nrow(emo_items)
+alpha_ordinal_emo <- psych::alpha(cor_emo_poly, n.obs = n_emo, check.keys = FALSE)
+alpha_ordinal_emo$total$std.alpha
+
+omega_emo <- psych::omega(cor_emo_poly, nfactors = 1, n.obs = n_emo,
+                          flip = FALSE, plot = FALSE)
+omega_emo$omega.tot
+```
+
+KMO examina la magnitud de las correlaciones parciales en relación con las correlaciones observadas. Bartlett contrasta una matriz identidad; aplicado a correlaciones policóricas, su calibración clásica es aproximada. Ambos orientan la revisión de la estructura de correlaciones y por sí solos no establecen validez ni confiabilidad.
+
+```{r, eval=FALSE}
+psych::KMO(cor_emo_poly)
+psych::cortest.bartlett(cor_emo_poly, n = n_emo)
+```
+
+El análisis paralelo compara los valores propios observados con los de datos aleatorios para orientar el número de factores. Una solución de un factor solo tendría sentido si también la respaldan la teoría y los datos. Las cargas expresan la relación de cada ítem con el factor y las comunalidades la proporción de varianza explicada por los factores comunes.
+
+```{r, eval=FALSE}
+set.seed(1234)
+psych::fa.parallel(emo_items, fa = "fa", cor = "poly", fm = "minres")
+fa_emo <- psych::fa(cor_emo_poly, nfactors = 1, n.obs = n_emo,
+                    fm = "minres", rotate = "none", scores = "none")
+fa_emo$loadings
+fa_emo$communality
+```

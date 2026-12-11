@@ -36,14 +36,15 @@
 
 - Operaciones aritméticas.
 - Objetos y asignación de valores.
-- Tipos básicos de datos.
-- Vectores y funciones.
+- Datos numéricos, texto, valores lógicos, factores y datos faltantes.
+- Vectores de calificaciones, funciones y argumentos.
 - Uso de funciones sencillas: `sum()`, `mean()`, `median()`, `length()` y `summary()`.
-- Introducción a los marcos de datos (`data.frame`).
-- Ejecución, modificación y guardado de scripts.
+- Uso de paquetes.
+- Marcos de datos con respuestas ficticias a un cuestionario y acceso a sus variables mediante `$`.
+- Creación, apertura, guardado, modificación y ejecución de scripts.
 - Reconocimiento y corrección de errores comunes.
 
-**Actividad:** Crear un conjunto pequeño de datos y realizar operaciones sencillas.
+**Actividad:** Crear un marco de datos con respuestas a tres ítems y consultar una de sus columnas.
 
 ### 4. Ejercicio integrador: mi primer análisis con R
 
@@ -53,7 +54,7 @@ A partir de datos de ejemplo relacionados con calificaciones de estudiantes:
 - Almacenar los datos en un objeto.
 - Calcular medidas descriptivas básicas.
 - Consultar los resultados.
-- Generar un gráfico sencillo.
+- Generar un gráfico de barras con R base, modificar una calificación y volver a ejecutar el script.
 - Guardar el trabajo para utilizarlo posteriormente.
 
 **Producto esperado:** Un script funcional que pueda abrirse, modificarse y ejecutarse nuevamente.
@@ -66,21 +67,23 @@ A partir de datos de ejemplo relacionados con calificaciones de estudiantes:
 
 - Estructura de una base de datos: filas, columnas y variables.
 - Tipos de variables: nominales, ordinales y cuantitativas.
-- Importación de archivos CSV o Excel.
+- Uso del diccionario de variables en CSV e importación de la base en Excel.
+- Google Sheets como fuente colaborativa de datos (demostración).
 - Exploración inicial de una base de datos.
-- Identificación de errores de captura, datos faltantes y valores fuera de rango.
-- Recodificación sencilla de variables.
+- Identificación de ID repetidos, categorías inconsistentes, datos faltantes y valores fuera de rango.
+- Conversión de tipos de datos, factores nominales y ordenados, recodificación y etiquetado.
 
-**Actividad:** Importar y revisar una base de datos de investigación.
+**Actividad:** Importar y revisar el Excel con ayuda del diccionario. Corregir una categoría en una copia y comparar sus frecuencias antes y después.
 
 ### 2. Selección del análisis estadístico
 
-- Relación entre objetivos, variables y procedimientos estadísticos.
+- Relación entre objetivos, variables, diseño de investigación y procedimientos estadísticos.
 - Introducción al plan de análisis estadístico.
 - Identificación de análisis según el propósito:
   - Describir una población.
   - Comparar grupos.
   - Examinar asociaciones entre variables.
+  - Evaluar la consistencia interna de un conjunto de ítems.
 - Consideraciones básicas para seleccionar procedimientos.
 
 **Actividad:** Seleccionar el análisis apropiado para preguntas sencillas de investigación.
@@ -89,22 +92,23 @@ A partir de datos de ejemplo relacionados con calificaciones de estudiantes:
 
 - Frecuencias y porcentajes.
 - Media, mediana y medidas de dispersión.
-- Tablas de resumen.
-- Tablas cruzadas.
-- Gráficos de barras, histogramas y diagramas de caja.
+- Tablas descriptivas generales y estratificadas con `table1()`.
+- Distribución de respuestas a ítems ordinales.
+- Gráfico de barras con `ggplot2`. Histogramas y diagramas de caja para consulta posterior.
 - Interpretación de resultados descriptivos.
 
-**Actividad:** Describir las características de una muestra de estudiantes.
+**Actividad:** Generar las dos tablas, interpretar un porcentaje por grupo y representar las respuestas a EMO1 mediante un gráfico de barras.
 
 ### 4. Introducción al análisis inferencial
 
-- Diferencia entre descripción, comparación y asociación.
-- Ejemplos de comparación entre grupos.
-- Ejemplos de correlación entre variables.
-- Interpretación básica de estimaciones, valores p y magnitudes de efecto.
-- Limitaciones de las conclusiones estadísticas.
+- Comparación de dos grupos independientes. Evaluación de supuestos mediante Shapiro–Wilk y gráficos Q-Q por grupo.
+- Interpretación de la diferencia de medias, su intervalo de confianza y el valor p.
+- Análisis de instrumentos. Constructos, dimensiones, ítems y consistencia interna de sus respuestas.
+- Dirección de los códigos, inversión justificada de ítems y alcances del alfa de Cronbach.
 
-**Actividad:** Resolver un ejemplo guiado de comparación o asociación utilizando R.
+**Demostración del instructor:** Comparar dos medias con la prueba T de Welch e interpretar la incertidumbre de la diferencia.
+
+**Práctica principal:** Estimar el alfa de Cronbach para EMO. Repetir el análisis con Pre_STAT tras invertir los ítems 2 y 3 bajo la convención didáctica de acuerdo creciente.
 
 ### 5. Interpretación y presentación de resultados
 
@@ -114,4 +118,4 @@ A partir de datos de ejemplo relacionados con calificaciones de estudiantes:
 - Relación entre los hallazgos y los objetivos de investigación.
 - Errores frecuentes al interpretar resultados estadísticos.
 
-**Actividad final:** Realizar un análisis sencillo de una base de datos y redactar un párrafo de resultados.
+**Actividad final:** Redactar un resultado de consistencia interna que identifique el conjunto de ítems, el número de participantes e ítems, la codificación utilizada, el alfa de Cronbach y los alcances y limitaciones de su interpretación.
